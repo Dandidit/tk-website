@@ -44,10 +44,14 @@ export async function GET(request) {
     WHERE e.status <> 'cancelled'
       AND NOT ((e.event_date - ${today}::date) = ANY (e.reminders_sent))
       AND (
-        ((e.event_date - ${today}::date) IN (1, 2, 3) AND (e.type IN ('appointment', 'reminder') OR e.submitted_at IS NULL))
+        (e.type <> 'deadline' AND (e.event_date - ${today}::date) IN (1, 2, 3) AND (e.type IN ('appointment', 'reminder') OR e.submitted_at IS NULL))
         OR ((e.event_date - ${today}::date) IN (0, -1, -2, -3) AND e.type = 'bookkeeping' AND e.submitted_at IS NULL)
+        OR (e.type = 'deadline' AND e.done_at IS NULL AND (e.event_date - ${today}::date) IN (15, 7, 1, 0, -7, -15))
       )
   `;
+  const admins = due.some(e => e.type === "deadline")
+    ? (await sql`SELECT email FROM neon_auth."user" WHERE role = 'admin' AND email IS NOT NULL`).map(a => a.email)
+    : [];
   let sent = 0;
   for (const ev of due) {
     const d = ev.days_left, n = Math.abs(d), s = n === 1 ? "" : "s";
@@ -60,6 +64,16 @@ export async function GET(request) {
       lines: [`Hi ${ev.name || "there"},`, d > 0 ? `This is a friendly reminder — ${d} day${s} to go.` : d === 0 ? "This is due today." : `This is ${n} day${s} overdue. Please upload your documents as soon as possible.`, ...content.lines],
       details: content.details
     });
+    if (ev.type === "deadline" && admins.length) {
+      await sendMail({
+        to: admins,
+        subject: `Deadline ${when}: ${ev.title} (${ev.name || ev.email})`,
+        heading: `Deadline ${when}`,
+        lines: [`${ev.name || ev.email} — ${ev.title}`],
+        details: content.details,
+        cta: null
+      });
+    }
     if (ok) {
       await sql`UPDATE events SET reminders_sent = array_append(reminders_sent, ${ev.days_left}::int) WHERE id = ${ev.id}::uuid`;
       sent++;

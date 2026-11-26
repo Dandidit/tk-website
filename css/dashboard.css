@@ -125,6 +125,7 @@ h2 { font-weight: 700; }
 .legend-dot.t-appointment, .day-dots i.t-appointment { background: var(--portal-ink); }
 .legend-dot.t-adhoc, .day-dots i.t-adhoc { background: var(--portal-warning); }
 .legend-dot.t-reminder, .day-dots i.t-reminder { background: var(--portal-muted); }
+.legend-dot.t-deadline, .day-dots i.t-deadline { background: var(--portal-warning); }
 .day-events { display: grid; gap: 8px; margin-top: 12px; }
 .day-event { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--portal-line); border-radius: 10px; }
 .day-event .legend-dot { flex: 0 0 8px; }

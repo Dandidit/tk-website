@@ -11,7 +11,7 @@ if (!user) throw new Error("Authentication required");
 const state = { onboarding:null, events:[], clients:[], selected:null, statements:[], month:new Date(new Date().getFullYear(),new Date().getMonth(),1), documentFilter:"all", documentClientFilter:"all" };
 const isAdmin = user.role === "admin";
 const clientId = isAdmin ? new URLSearchParams(location.search).get("client") : null;
-const TYPE_LABEL = {bookkeeping:"Bookkeeping",appointment:"Appointment",adhoc:"Ad hoc upload",reminder:"Reminder"};
+const TYPE_LABEL = {bookkeeping:"Bookkeeping",appointment:"Appointment",adhoc:"Ad hoc upload",reminder:"Reminder",deadline:"Deadline"};
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const dayLabel = v => v ? new Date(`${String(v).slice(0,10)}T00:00:00`).toLocaleDateString("en-MY",{day:"numeric",month:"short",year:"numeric"}) : "—";
 const eventTitle = e => e.type==="bookkeeping"&&e.period ? `${e.title} – ${new Date(`${e.period}T00:00:00`).toLocaleDateString("en-MY",{month:"short",year:"numeric"})}` : e.title;
@@ -70,7 +70,7 @@ function calendarItems(){
   for(const e of state.events){
     if(e.status==="cancelled")continue;
     const date=String(e.event_date).slice(0,10);
-    out.push({date,type:e.type,ev:e,label:e.type==="bookkeeping"?`Submit: ${eventTitle(e)}`:e.title,done:!!e.submitted_at});
+    out.push({date,type:e.type,ev:e,label:e.type==="bookkeeping"?`Submit: ${eventTitle(e)}`:e.title,done:!!(e.submitted_at||e.done_at)});
     if(e.type==="bookkeeping"&&e.return_date)out.push({date:String(e.return_date).slice(0,10),type:"bookkeeping",ev:e,label:"Bookkeeper Report due",report:true});
   }
   return out;

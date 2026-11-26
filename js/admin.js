@@ -14,6 +14,18 @@ if (user.role !== "admin") {
 }
 
 document.getElementById("logout-button").addEventListener("click", logout);
+document.getElementById("mobile-logout")?.addEventListener("click", logout);
+
+const overviewDate = document.getElementById("overview-date");
+if (overviewDate) overviewDate.textContent = new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+function switchView(view) {
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === `view-${view}`));
+}
+document.querySelectorAll(".nav-item[data-view]").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) switchView(b.dataset.goto); });
+
 const list = document.getElementById("client-list");
 const searchInput = document.getElementById("search-input");
 const statusMessage = document.getElementById("status-message");
@@ -44,6 +56,104 @@ function parseStatus(statement) {
   return { label: raw === "pending" ? "Pending" : raw.replaceAll("_", " "), css: "pending" };
 }
 
+let deadlines = [];
+const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+const addDaysISO = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fmtDay = iso => new Date(`${iso}T00:00:00`).toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+function renderNextWeeks() {
+  const t = todayISO(), end = addDaysISO(t, 14);
+  const rows = deadlines.filter(d => d.type === "deadline" && !d.done_at && d.event_date >= t && d.event_date <= end);
+  document.getElementById("deadlines-body").innerHTML = rows.length
+    ? rows.map(d => `<tr><td>${escapeHtml(fmtDay(d.event_date))}</td><td>${escapeHtml(d.user_name || d.user_email || "")}</td><td>${escapeHtml(d.title)}</td></tr>`).join("")
+    : '<tr><td colspan="3">No upcoming deadlines.</td></tr>';
+}
+
+function renderDeadlines() {
+  const q = document.getElementById("dl-search").value.trim().toLowerCase();
+  const client = document.getElementById("dl-client").value, service = document.getElementById("dl-service").value, show = document.getElementById("dl-show").value;
+  const t = todayISO();
+  const rows = deadlines.filter(d => d.type === "deadline").filter(d => {
+    const overdue = !d.done_at && d.event_date < t;
+    if (client && d.user_id !== client) return false;
+    if (service && d.service !== service) return false;
+    if (show === "open" && d.done_at) return false;
+    if (show === "overdue" && !overdue) return false;
+    if (show === "done" && !d.done_at) return false;
+    return !q || `${d.title} ${d.user_name || ""} ${d.user_email || ""}`.toLowerCase().includes(q);
+  });
+  document.getElementById("dl-body").innerHTML = rows.length ? rows.map(d => {
+    const status = d.done_at ? "Done" : d.event_date < t ? "Overdue" : "Upcoming";
+    return `<tr><td>${escapeHtml(fmtDay(d.event_date))}</td><td><strong>${escapeHtml(d.title)}</strong></td><td>${escapeHtml(d.user_name || d.user_email || "")}</td><td>${escapeHtml(d.service || "")}</td><td>${status}</td><td><button class="button button-quiet" type="button" data-done="${escapeHtml(d.id)}" data-state="${d.done_at ? "0" : "1"}">${d.done_at ? "Undo" : "Mark done"}</button></td><td><button class="button button-quiet" type="button" data-del="${escapeHtml(d.id)}" ${d.series_id ? `data-series="1"` : ""}>Delete</button></td></tr>`;
+  }).join("") : '<tr><td colspan="7">No deadlines match these filters.</td></tr>';
+}
+
+async function loadDeadlines() {
+  deadlines = await apiFetch("/api/client?action=events");
+  const services = [...new Set(deadlines.filter(d => d.type === "deadline" && d.service).map(d => d.service))];
+  const sel = document.getElementById("dl-service"), cur = sel.value;
+  sel.innerHTML = '<option value="">All services</option>' + services.map(v => `<option>${escapeHtml(v)}</option>`).join("");
+  sel.value = cur;
+  renderDeadlines();
+  renderNextWeeks();
+}
+
+async function initDeadlines() {
+  const clients = await apiFetch("/api/client?action=events&clients=1");
+  const opts = clients.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name || c.email)}</option>`).join("");
+  document.getElementById("dl-client").innerHTML = '<option value="">All clients</option>' + opts;
+  document.getElementById("dl-f-client").innerHTML = opts;
+  ["dl-search", "dl-client", "dl-service", "dl-show"].forEach(id => document.getElementById(id).addEventListener("input", renderDeadlines));
+  document.getElementById("dl-body").addEventListener("click", async e => {
+    const done = e.target.closest("[data-done]"), del = e.target.closest("[data-del]");
+    try {
+      if (done) await apiFetch("/api/client?action=events", { method: "PATCH", body: JSON.stringify({ id: done.dataset.done, done: done.dataset.state === "1" }) });
+      else if (del) {
+        const future = del.dataset.series && confirm("Delete this and all later repeats? Cancel deletes only this one.");
+        if (!confirm("Delete this deadline?")) return;
+        await apiFetch(`/api/client?action=events&id=${encodeURIComponent(del.dataset.del)}${future ? "&scope=future" : ""}`, { method: "DELETE" });
+      } else return;
+      await loadDeadlines();
+    } catch (err) { alert(err.message || "Action failed."); }
+  });
+  document.getElementById("dl-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = document.getElementById("dl-message");
+    try {
+      await apiFetch("/api/client?action=events", { method: "POST", body: JSON.stringify({
+        type: "deadline", userId: document.getElementById("dl-f-client").value, service: document.getElementById("dl-f-service").value,
+        eventDate: document.getElementById("dl-f-date").value, repeat: document.getElementById("dl-f-repeat").value || null,
+        title: document.getElementById("dl-f-title").value
+      }) });
+      e.target.reset(); msg.textContent = "Deadline added.";
+      await loadDeadlines();
+    } catch (err) { msg.textContent = err.message || "Could not add deadline."; }
+  });
+  await loadDeadlines();
+}
+initDeadlines().catch(err => { document.getElementById("dl-body").innerHTML = `<tr><td colspan="7">${escapeHtml(err.message || "Could not load deadlines.")}</td></tr>`; });
+
+function renderOverview() {
+  const done = ["completed", "complete", "success", "parsed", "succeeded"];
+  const groups = new Map();
+  for (const s of allStatements) {
+    if (done.includes(String(s.parse_status || "pending").toLowerCase())) continue;
+    const key = String(s.user_id ?? s.user_email ?? "unknown");
+    if (!groups.has(key)) groups.set(key, { name: s.user_name || s.user_email || "Unnamed client", count: 0, oldest: s.created_at });
+    const g = groups.get(key);
+    g.count++;
+    if (new Date(s.created_at) < new Date(g.oldest)) g.oldest = s.created_at;
+  }
+  const pending = [...groups.values()].reduce((n, g) => n + g.count, 0);
+  const badge = document.getElementById("badge-documents");
+  badge.textContent = pending;
+  badge.hidden = !pending;
+  renderNextWeeks();
+  document.getElementById("needs-action-body").innerHTML = groups.size
+    ? [...groups.values()].map(g => `<tr><td><strong>${escapeHtml(g.name)}</strong></td><td>${g.count} file${g.count === 1 ? "" : "s"} waiting to be checked · oldest uploaded ${escapeHtml(formatDate(g.oldest))}</td><td>Bookkeeping</td><td>—</td><td><button class="button button-quiet" type="button" data-goto="clients">Open</button></td></tr>`).join("")
+    : '<tr><td colspan="5">Nothing needs action.</td></tr>';
+}
+
 function render() {
   const query = searchInput.value.trim().toLowerCase();
   const filtered = allStatements.filter(statement => [
@@ -67,9 +177,7 @@ function render() {
     groups.get(key).documents.push(statement);
   }
 
-  document.getElementById("client-count").textContent = new Set(allStatements.map(s => String(s.user_id ?? s.user_email ?? "unknown"))).size;
-  document.getElementById("document-count").textContent = allStatements.length;
-  document.getElementById("review-count").textContent = allStatements.filter(s => !["completed", "complete", "success", "parsed", "succeeded"].includes(String(s.parse_status || "pending").toLowerCase())).length;
+  renderOverview();
   document.getElementById("result-summary").textContent = query
     ? `${filtered.length} matching document${filtered.length === 1 ? "" : "s"} across ${groups.size} client${groups.size === 1 ? "" : "s"}`
     : `${allStatements.length} document${allStatements.length === 1 ? "" : "s"} across ${groups.size} client${groups.size === 1 ? "" : "s"}`;
