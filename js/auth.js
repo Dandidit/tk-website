@@ -1,11 +1,5 @@
 import { createAuthClient } from "https://cdn.jsdelivr.net/npm/@neondatabase/auth@0.5.0-beta/+esm";
 
-const authUrl = window.TERAKIRA_CONFIG?.NEON_AUTH_URL;
-
-if (!authUrl) {
-  console.error("FATAL: NEON_AUTH_URL is not configured in environment variables.");
-  throw new Error("NEON_AUTH_URL is not configured.");
-}
 
 // Route auth through this site's own origin (see rewrite in vercel.json) so the
 // session cookie is first-party. Safari/iOS blocks it when set by neon.tech.
