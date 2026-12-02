@@ -88,8 +88,39 @@
     </section>
 
     <section class="view" id="view-documents">
-      <div class="page-heading"><div><h1>Documents</h1><p class="subheading">Shared reports, tax documents and other files by client.</p></div></div>
-      <p class="muted">Use the Clients section to browse uploaded documents. A dedicated document library is coming soon.</p>
+      <div class="page-heading"><div><h1>Documents</h1><p class="subheading">Every file uploaded by every client. Start with “Needs action”, narrow down with the filters, and set the status — clients see it in their portal.</p></div></div>
+      <section class="documents-panel">
+        <div class="panel-heading"><h2>Uploads</h2></div>
+        <div class="filter-row">
+          <label>Search<input id="dc-q" type="search" placeholder="File or client name"></label>
+          <label>Show<select id="dc-show"><option value="need">Needs action</option><option value="all">All files</option></select></label>
+          <label>Client<select id="dc-client"><option value="">All clients</option></select></label>
+          <label>Service<select id="dc-service"><option value="">All services</option><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
+          <label>Type<select id="dc-type"><option value="">All types</option></select></label>
+          <label>Status<select id="dc-status"><option value="">All statuses</option><option>Received</option><option>Processed</option><option>Rejected</option></select></label>
+          <label>Uploaded from<input id="dc-from" type="date"></label>
+          <label>Uploaded to<input id="dc-to" type="date"></label>
+        </div>
+        <div class="panel-heading"><span id="dc-count" class="muted"></span>
+          <label class="muted">Sort <select id="dc-sort"><option value="up_desc">Newest uploaded</option><option value="up_asc">Oldest uploaded</option><option value="doc_desc">Document date, newest</option><option value="client">Client A–Z</option></select></label></div>
+        <div class="table-wrap"><table class="overview-table">
+          <thead><tr><th>File</th><th>Client</th><th>Service</th><th>Document date</th><th>Uploaded on</th><th>Status</th><th></th><th></th></tr></thead>
+          <tbody id="dc-body"><tr><td colspan="8">Loading…</td></tr></tbody>
+        </table></div>
+        <div class="panel-heading"><span id="dc-page" class="muted"></span><span><button class="button button-quiet" id="dc-prev" type="button">Previous</button> <button class="button button-quiet" id="dc-next" type="button">Next</button></span></div>
+      </section>
+      <dialog id="dc-dialog" class="status-dialog">
+        <h2>Change status</h2>
+        <p><strong id="dc-d-file"></strong><br><span class="muted" id="dc-d-meta"></span></p>
+        <div class="filter-row"><label>Status<select id="dc-d-status"><option>Received</option><option>Processed</option><option>Rejected</option></select></label></div>
+        <div id="dc-d-rej" hidden class="filter-row">
+          <label class="wide">Reason (required)<select id="dc-d-reason"></select></label>
+          <label class="wide"><span id="dc-d-notelabel">Note to client (optional)</span><textarea id="dc-d-note" rows="2" placeholder="e.g. Pages 3 and 4 are missing."></textarea></label>
+          <p class="muted wide">The client sees this reason, gets an email, and gets an Upload again button on the file.</p>
+        </div>
+        <p id="dc-d-msg" class="muted"></p>
+        <div><button class="button button-quiet" id="dc-d-cancel" type="button">Cancel</button> <button class="button button-primary" id="dc-d-save" type="button">Save</button></div>
+      </dialog>
     </section>
 
     <section class="view" id="view-reviews">

@@ -108,21 +108,21 @@ h2 { font-weight: 700; }
 .calendar-controls button:hover { background: var(--portal-bg); }
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .calendar .weekday { padding: 4px 0; color: var(--portal-muted); font-size: 12px; }
-.calendar .day { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 78px; padding: 6px; border: 1px solid #F1EEE6; border-radius: 8px; font-size: 13px; text-align: left; cursor: pointer; min-width: 0; overflow: hidden; }
+.calendar .day { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 78px; padding: 6px; border: 1px solid color-mix(in srgb, var(--portal-line) 50%, var(--portal-card)); border-radius: 8px; font-size: 13px; text-align: left; cursor: pointer; min-width: 0; overflow: hidden; }
 .calendar .day.empty { border-color: transparent; cursor: default; }
 .calendar .day:not(.empty):hover { background: var(--portal-bg); }
 .calendar .day.selected { background: var(--portal-bg); box-shadow: inset 0 0 0 2px var(--portal-brand); }
 .day-num { align-self: flex-start; min-width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 999px; font-weight: 700; }
 .calendar .day.today .day-num { background: var(--portal-brand); color: var(--portal-card); }
-.day-task { display: block; padding: 2px 4px; border-left: 3px solid var(--tc); border-radius: 4px; background: #F7F5EF; font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-task { display: block; padding: 2px 4px; border-left: 3px solid var(--tc); border-radius: 4px; background: var(--portal-bg); font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .day-task.done { color: var(--portal-muted); text-decoration: line-through; }
-.day-task.overdue { color: var(--portal-negative); background: #FDF1F1; border-left-color: var(--portal-negative); }
+.day-task.overdue { color: var(--portal-negative); background: var(--portal-negative-bg); border-left-color: var(--portal-negative); }
 .day-more { font-size: 11px; font-weight: 700; color: var(--portal-muted); padding-left: 2px; }
 .calendar-legend label { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
 .legend-key { margin-left: auto; display: inline-flex; gap: 14px; }
 .legend-key b { color: var(--portal-negative); }
 .week-list { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--portal-line); }
-.week-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid #F1EEE6; font-size: 14px; }
+.week-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--portal-line) 50%, var(--portal-card)); font-size: 14px; }
 .week-date { flex: 0 0 108px; font-size: 13px; font-weight: 700; }
 .week-title { flex: 1; min-width: 0; }
 .week-row small, .week-row .legend-dot { flex: none; color: var(--portal-muted); }
@@ -134,7 +134,7 @@ h2 { font-weight: 700; }
 .todo-action { flex: none; min-height: 40px; padding: 0 14px; font-size: 13px; }
 .pl-table { width: 100%; border-collapse: collapse; }
 .pl-table th { padding: 10px 12px; font-size: 12px; color: var(--portal-muted); border-bottom: 1px solid var(--portal-line); }
-.pl-table td { padding: 12px; font-size: 14px; border-bottom: 1px solid #EEEAE0; font-variant-numeric: tabular-nums; }
+.pl-table td { padding: 12px; font-size: 14px; border-bottom: 1px solid var(--portal-line); font-variant-numeric: tabular-nums; }
 .pl-table th:first-child, .pl-table td:first-child { text-align: left; }
 .pl-table th:not(:first-child), .pl-table td:not(:first-child) { text-align: right; }
 .pl-table td.neg { color: var(--portal-negative); }
@@ -201,7 +201,7 @@ h2 { font-weight: 700; }
 .profile-layout { align-items: start; }
 .profile-side { display: grid; gap: 16px; }
 .profile-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.profile-field, .upload-for, .client-filter { display: grid; gap: 4px; color: var(--portal-muted); font-size: 13px; }
+.profile-field { display: grid; gap: 4px; color: var(--portal-muted); font-size: 13px; }
 .profile-field { min-width: 0; }
 .profile-field strong { overflow-wrap: anywhere; color: var(--portal-ink); font-weight: 700; }
 .connection-panel { display: flex; align-items: center; gap: 12px; }
@@ -224,8 +224,7 @@ h2 { font-weight: 700; }
 .button:disabled { opacity: .6; cursor: wait; }
 
 /* Form controls */
-.appointment-form input, .appointment-form textarea,
-.upload-for select, .client-filter select {
+.appointment-form input, .appointment-form textarea {
   width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px;
   border: 1px solid var(--portal-line); border-radius: 10px;
   background: var(--portal-bg); color: var(--portal-ink); font-size: 14px;
@@ -234,30 +233,46 @@ h2 { font-weight: 700; }
 .appointment-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .field-wide { grid-column: 1 / -1; }
 .form-actions { display: flex; align-items: center; gap: 12px; }
-.client-filter { display: flex; align-items: center; gap: 8px; margin: 16px 0 12px; }
-.client-filter select { width: auto; min-width: 192px; max-width: 280px; }
 
 /* Documents */
 .admin-appointment-card { margin-top: 16px; }
 .client-banner { display: flex; justify-content: space-between; gap: 12px; margin: -8px 0 16px; padding: 12px 16px; border-radius: 10px; background: var(--portal-brand-soft); }
-.upload-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 192px; padding: 24px; border: 1px dashed var(--portal-line); border-radius: 12px; text-align: center; }
-.upload-drop p { margin: 0; }
-.upload-drop.disabled #browse-label { opacity: .5; pointer-events: none; }
-.upload-for { width: 100%; max-width: 360px; margin: 8px auto; text-align: left; }
-.upload-message { min-height: 16px; color: var(--portal-brand); font-size: 13px; }
+.upload-message { min-height: 16px; margin: 0; color: var(--portal-brand); font-size: 13px; }
 .upload-message.error { color: var(--portal-negative); }
-.document-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.doc-form { display: grid; gap: 16px; }
+.doc-grid, .doc-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.doc-field { display: grid; align-content: start; gap: 4px; color: var(--portal-muted); font-size: 13px; font-weight: 700; }
+.doc-field small { font-weight: 400; }
+.doc-field select, .doc-field input, .doc-cover input[type=date], .doc-cover input[type=month] { width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--portal-line); border-radius: 10px; background: var(--portal-bg); color: var(--portal-ink); font-size: 14px; font-weight: 400; }
+.doc-range { display: flex; align-items: center; gap: 6px; }
+.doc-range input { flex: 1 1 0; min-width: 0; padding: 8px; }
+.doc-filters .doc-field:last-child { grid-column: span 2; }
+.doc-cover { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0; padding: 0; border: 0; }
+.doc-cover legend { padding: 0; margin-bottom: 8px; color: var(--portal-muted); font-size: 13px; font-weight: 700; }
+.doc-cover label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.doc-cover input[type=date], .doc-cover input[type=month] { width: auto; }
+.doc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+.doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 8px; }
+.doc-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--portal-muted); font-size: 13px; }
+.doc-sort select { min-height: 40px; padding: 8px 12px; border: 1px solid var(--portal-line); border-radius: 10px; background: var(--portal-bg); }
+.link-button { min-height: 40px; padding: 0 8px; border: 0; background: none; color: var(--portal-brand); font-weight: 700; cursor: pointer; }
+.doc-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.doc-note-line { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--portal-muted); }
+.doc-note-line.error { color: var(--portal-negative); }
+.reupload-card { margin-bottom: 16px; }
+.reupload-card h2 { color: var(--portal-negative); }
+.reupload-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--portal-line); }
+.reupload-item small { display: block; color: var(--portal-muted); }
+.doc-dialog { width: min(480px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--portal-line); border-radius: 14px; background: var(--portal-card); color: var(--portal-ink); }
+.doc-dialog::backdrop { background: color-mix(in srgb, var(--portal-ink) 45%, transparent); }
+.doc-dialog h2 { margin-top: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
-.tabs button { min-height: 40px; padding: 0 16px; border: 1px solid var(--portal-line); border-radius: 999px; background: transparent; color: var(--portal-ink); font-size: 13px; }
-.tabs button:hover { background: var(--portal-bg); }
-.tabs button.active { border-color: var(--portal-brand); background: var(--portal-brand); color: var(--portal-card); }
 .table-wrap { overflow-x: auto; }
 .document-table { width: 100%; border-collapse: collapse; }
 .document-table th { padding: 8px; border-bottom: 1px solid var(--portal-line); color: var(--portal-muted); text-align: left; font-size: 12px; font-weight: 400; white-space: nowrap; }
 .document-table td { padding: 12px 8px; border-bottom: 1px solid var(--portal-line); vertical-align: middle; }
 .document-table td:first-child { font-weight: 700; }
 .document-table .empty-cell { padding: 32px 8px; color: var(--portal-muted); text-align: center; font-weight: 400; }
-.document-client-email { display: block; margin-top: 4px; color: var(--portal-muted); font-size: 12px; font-weight: 400; }
 .document-note { margin: 12px 0 0; color: var(--portal-muted); font-size: 12px; }
 
 /* Event dialog */

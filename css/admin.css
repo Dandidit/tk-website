@@ -156,3 +156,10 @@ footer { padding: 18px 4px; color: var(--muted); font-size: 12px; text-align: ce
 .filter-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .filter-row input, .filter-row select { min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14px; }
 .filter-row .wide { grid-column: 1 / -1; }
+
+.status-dialog { width: min(480px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.status-dialog::backdrop { background: rgba(11,24,48,.45); }
+.status-dialog textarea { min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.dc-note { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.dc-note.error { color: #B91C1C; }
+[hidden] { display: none !important; }

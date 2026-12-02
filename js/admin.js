@@ -269,6 +269,7 @@ async function loadDocuments() {
     allStatements = result;
     statusMessage.textContent = "";
     render();
+    renderDocs();
   } catch (error) {
     statusMessage.textContent = error.message || "Could not load client documents.";
     statusMessage.classList.add("error");
@@ -277,6 +278,81 @@ async function loadDocuments() {
     refreshButton.disabled = false;
   }
 }
+
+
+// ---- Documents tab
+const REASONS = ["Can't read the file (blurry, cut off or damaged)", "Missing information (e.g. no date or amount)", "Missing pages", "Wrong month or date", "Wrong document type", "Password protected", "Duplicate – we already have this file", "Other (see note)"];
+const dc = { page: 0, editing: null };
+const $d = id => document.getElementById(id);
+const clientName = s => s.company_name || s.user_name || s.user_email || "Unnamed client";
+const fmtIso = v => v ? new Date(`${String(v).slice(0, 10)}T00:00:00`).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" }) : "—";
+function dcFiltered() {
+  const q = $d("dc-q").value.trim().toLowerCase(), show = $d("dc-show").value, client = $d("dc-client").value, svc = $d("dc-service").value, typ = $d("dc-type").value, st = $d("dc-status").value, from = $d("dc-from").value, to = $d("dc-to").value;
+  const up = s => String(s.created_at).slice(0, 10);
+  const list = allStatements.filter(s => (show === "all" || s.doc_status === "Received") && (!client || s.user_id === client) && (!svc || s.service === svc) && (!typ || s.doc_type === typ) && (!st || s.doc_status === st) && (!from || up(s) >= from) && (!to || up(s) <= to) && (!q || `${s.original_filename} ${clientName(s)} ${s.user_email || ""}`.toLowerCase().includes(q)));
+  const by = { up_desc: (a, b) => b.created_at.localeCompare(a.created_at), up_asc: (a, b) => a.created_at.localeCompare(b.created_at), doc_desc: (a, b) => b.doc_date.localeCompare(a.doc_date), client: (a, b) => clientName(a).localeCompare(clientName(b)) }[$d("dc-sort").value];
+  return list.sort(by);
+}
+function renderDocs() {
+  const clients = new Map(allStatements.map(s => [s.user_id, clientName(s)])), cs = $d("dc-client"), cv = cs.value;
+  cs.innerHTML = '<option value="">All clients</option>' + [...clients].sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${escapeHtml(id)}">${escapeHtml(n)}</option>`).join("");
+  cs.value = clients.has(cv) ? cv : "";
+  const ts = $d("dc-type"), tv = ts.value, types = [...new Set(allStatements.map(s => s.doc_type))].sort();
+  ts.innerHTML = '<option value="">All types</option>' + types.map(t => `<option>${escapeHtml(t)}</option>`).join("");
+  ts.value = types.includes(tv) ? tv : "";
+  const list = dcFiltered(), size = 15, pages = Math.max(1, Math.ceil(list.length / size));
+  dc.page = Math.min(dc.page, pages - 1);
+  const shown = list.slice(dc.page * size, dc.page * size + size);
+  $d("dc-count").textContent = list.length ? `${list.length} file${list.length === 1 ? "" : "s"}` : "0 results";
+  $d("dc-body").innerHTML = shown.length ? shown.map(s => {
+    const note = s.doc_status === "Rejected" ? [`Rejected: ${s.reject_reason}${s.reject_note ? ` – “${s.reject_note}”` : ""}`, "error"] : s.replaces_id ? ["Uploaded again · replaces rejected file", ""] : s.bank_nickname ? [`${s.bank_nickname} ···${s.bank_last4}`, ""] : null;
+    const col = { Received: "#5A6475", Processed: "#17703C", Rejected: "#B91C1C" }[s.doc_status];
+    return `<tr><td><strong>${escapeHtml(s.original_filename)}</strong>${note ? `<span class="dc-note ${note[1]}">${escapeHtml(note[0])}</span>` : ""}</td><td>${escapeHtml(clientName(s))}</td><td>${escapeHtml(s.service)}</td><td>${escapeHtml(fmtIso(s.doc_date))}</td><td>${escapeHtml(fmtIso(s.created_at))}</td><td style="color:${col};font-weight:700">${escapeHtml(s.doc_status)}</td><td><button class="button button-quiet" type="button" data-dc-status="${escapeHtml(s.id)}">Change status</button></td><td><button class="button button-quiet" type="button" data-dc-open="${escapeHtml(s.id)}">Download</button></td></tr>`;
+  }).join("") : `<tr><td colspan="8">${allStatements.length ? "No files match these filters." : "No files uploaded yet."}</td></tr>`;
+  $d("dc-page").textContent = `Page ${dc.page + 1} of ${pages}`;
+  $d("dc-prev").disabled = dc.page === 0; $d("dc-next").disabled = dc.page >= pages - 1;
+}
+["dc-q", "dc-show", "dc-client", "dc-service", "dc-type", "dc-status", "dc-from", "dc-to", "dc-sort"].forEach(id => $d(id).addEventListener("input", () => { dc.page = 0; renderDocs(); }));
+$d("dc-prev").addEventListener("click", () => { dc.page--; renderDocs(); });
+$d("dc-next").addEventListener("click", () => { dc.page++; renderDocs(); });
+$d("dc-d-reason").innerHTML = '<option value="">Choose a reason</option>' + REASONS.map(r => `<option>${escapeHtml(r)}</option>`).join("");
+function syncDialog() {
+  const rej = $d("dc-d-status").value === "Rejected", other = $d("dc-d-reason").value === REASONS[REASONS.length - 1];
+  $d("dc-d-rej").hidden = !rej;
+  $d("dc-d-notelabel").textContent = other ? "Note to client (required)" : "Note to client (optional)";
+  $d("dc-d-save").disabled = rej && (!$d("dc-d-reason").value || (other && !$d("dc-d-note").value.trim()));
+}
+["dc-d-status", "dc-d-reason", "dc-d-note"].forEach(id => $d(id).addEventListener("input", syncDialog));
+$d("dc-d-cancel").addEventListener("click", () => $d("dc-dialog").close());
+$d("dc-body").addEventListener("click", async e => {
+  const st = e.target.closest("[data-dc-status]"), op = e.target.closest("[data-dc-open]");
+  if (st) {
+    const s = allStatements.find(x => x.id === st.dataset.dcStatus); dc.editing = s;
+    $d("dc-d-file").textContent = s.original_filename;
+    $d("dc-d-meta").textContent = `${clientName(s)} · ${s.service} · ${s.doc_type} · ${fmtIso(s.doc_date)} · Now: ${s.doc_status}`;
+    $d("dc-d-status").value = s.doc_status; $d("dc-d-reason").value = s.reject_reason || ""; $d("dc-d-note").value = s.reject_note || ""; $d("dc-d-msg").textContent = "";
+    syncDialog(); $d("dc-dialog").showModal();
+  } else if (op) {
+    op.disabled = true;
+    try {
+      const token = await getJWT();
+      const r = await fetch(`/api/client?action=onboarding-file&id=${encodeURIComponent(op.dataset.dcOpen)}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Unable to open this file.");
+      const url = URL.createObjectURL(await r.blob()), a = document.createElement("a");
+      a.href = url; a.download = allStatements.find(x => x.id === op.dataset.dcOpen)?.original_filename || "document"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { alert(err.message); } finally { op.disabled = false; }
+  }
+});
+$d("dc-d-save").addEventListener("click", async () => {
+  const status = $d("dc-d-status").value, rej = status === "Rejected";
+  $d("dc-d-save").disabled = true;
+  try {
+    await apiFetch("/api/finance?action=statements", { method: "PATCH", body: JSON.stringify({ id: dc.editing.id, action: "status", status, reason: rej ? $d("dc-d-reason").value : null, note: rej ? $d("dc-d-note").value : null }) });
+    $d("dc-dialog").close();
+    await loadDocuments();
+  } catch (err) { $d("dc-d-msg").textContent = err.message || "Could not save."; syncDialog(); }
+});
 
 searchInput.addEventListener("input", render);
 refreshButton.addEventListener("click", async () => {

@@ -110,27 +110,56 @@
     </section>
 
     <section class="view" id="view-docs">
-      <div class="page-heading"><div><h1>Documents</h1><p class="subheading">Upload bank statements and access your submitted files.</p></div></div>
-      <section class="card documents-card">
-        <form id="upload-form" class="upload-drop">
-          <strong>Upload a document</strong><p class="muted">PDF, JPG or PNG · Your file is stored securely.</p>
-          <label class="upload-for">Upload for<select id="upload-event" required><option value="">Select…</option></select></label>
-          <label class="button button-primary" for="statement-file" id="browse-label">Browse files</label>
-          <input id="statement-file" type="file" accept=".pdf,.jpg,.jpeg,.png" hidden>
-          <span id="upload-message" class="upload-message" role="status" aria-live="polite"></span>
-        </form>
-        <div class="document-toolbar">
-          <div class="tabs" id="document-tabs">
-            <button class="active" type="button" data-filter="all">All</button><button type="button" data-filter="Reports">Reports</button><button type="button" data-filter="Tax">Tax</button><button type="button" data-filter="Uploads">My uploads</button>
-          </div>
-          <label class="client-filter" id="document-client-filter-wrap" hidden>
-            <span>Client</span>
-            <select id="document-client-filter"><option value="all">All clients</option></select>
-          </label>
-        </div>
-        <div class="table-wrap"><table class="document-table"><thead><tr><th>Name</th><th>Category</th><th>Date</th><th>Status</th><th id="document-client-heading" hidden>Client</th><th></th></tr></thead><tbody id="document-rows"><tr><td colspan="6"><div class="sk sk-row"></div></td></tr></tbody></table></div>
-        <p class="document-note">Reports and tax documents shared by TeraKira appear here.</p>
+      <div class="page-heading"><div><h1>Documents</h1><p class="subheading">Upload files for any service. You'll see here when we've processed them.</p></div></div>
+      <section class="card reupload-card" id="reupload-card" hidden>
+        <h2>Please upload again</h2><p class="muted">We couldn’t use these files. The reason is below each one.</p>
+        <div id="reupload-list"></div>
       </section>
+      <section class="card documents-card">
+        <div class="card-heading"><h2>Upload</h2></div>
+        <form id="upload-form" class="doc-form">
+          <label class="doc-field" id="upload-event-wrap" hidden>For request (optional)<select id="upload-event"></select></label>
+          <div class="doc-grid">
+            <label class="doc-field">Service<select id="upload-service"><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
+            <label class="doc-field">Document type<select id="upload-type"></select></label>
+            <label class="doc-field" id="upload-bank-wrap">Bank account (required)<select id="upload-bank"></select><small>Missing one? Add it in <a href="/profile.html">Profile &amp; company</a>.</small></label>
+          </div>
+          <fieldset class="doc-cover"><legend>This file is for</legend>
+            <label><input type="radio" name="cover" value="date" checked> One date <input id="upload-date" type="date" aria-label="Document date"></label>
+            <label><input type="radio" name="cover" value="month"> A whole month <input id="upload-month" type="month" aria-label="Month"></label>
+          </fieldset>
+          <div class="doc-actions">
+            <label class="button button-primary" for="statement-file" id="browse-label">Choose files</label>
+            <input id="statement-file" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv,.docx,.zip" hidden>
+            <span id="upload-message" class="upload-message" role="status" aria-live="polite"></span>
+          </div>
+          <p class="document-note">One date for a single document, like an invoice. A whole month for statements and bundles, like a ZIP of receipts. PDF, images, Excel, CSV, Word or ZIP, up to 25 MB each. For a bank statement, choose the account first.</p>
+        </form>
+      </section>
+      <section class="card documents-card">
+        <div class="card-heading"><h2>Your files</h2></div>
+        <div class="doc-filters">
+          <label class="doc-field">Search<input id="doc-q" type="search" placeholder="File name"></label>
+          <label class="doc-field">Service<select id="doc-service"><option value="">All services</option><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
+          <label class="doc-field">Type<select id="doc-type"><option value="">All types</option></select></label>
+          <label class="doc-field">Status<select id="doc-status"><option value="">All statuses</option><option>Received</option><option>Processed</option><option>Rejected</option></select></label>
+          <div class="doc-field">Document date<span class="doc-range"><input type="date" id="doc-from" aria-label="Document date from"> – <input type="date" id="doc-to" aria-label="Document date to"></span></div>
+        </div>
+        <div class="doc-bar"><span id="doc-count" class="muted"></span><button class="link-button" id="doc-clear" type="button" hidden>Clear filters</button>
+          <label class="doc-sort">Sort<select id="doc-sort"><option value="up_desc">Newest uploaded</option><option value="up_asc">Oldest uploaded</option><option value="doc_desc">Document date, newest</option><option value="name">File name A–Z</option></select></label></div>
+        <div class="table-wrap"><table class="document-table"><thead><tr><th>File</th><th>Service</th><th>Document date</th><th>Uploaded on</th><th>Status</th><th></th></tr></thead><tbody id="document-rows"><tr><td colspan="6"><div class="sk sk-row"></div></td></tr></tbody></table></div>
+        <div class="doc-pager" id="doc-pager" hidden><span id="doc-page" class="muted"></span><span><button class="button button-outline" id="doc-prev" type="button">Previous</button> <button class="button button-outline" id="doc-next" type="button">Next</button></span></div>
+      </section>
+      <dialog id="reupload-dialog" class="doc-dialog">
+        <h2>Upload again</h2>
+        <p><strong id="ru-file"></strong><br><small class="muted" id="ru-by"></small></p>
+        <p><small class="muted">Reason</small><br><strong id="ru-reason"></strong><br><span id="ru-note" class="muted"></span></p>
+        <p class="muted" id="ru-keep"></p>
+        <p class="muted">The new file replaces the rejected one and goes back to your bookkeeper as Received.</p>
+        <div class="doc-actions"><label class="button button-primary" for="ru-input">Choose file</label><input id="ru-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv,.docx,.zip" hidden><span id="ru-picked" class="muted"></span></div>
+        <p id="ru-message" class="upload-message" role="status"></p>
+        <div class="doc-actions"><button class="button button-outline" id="ru-cancel" type="button">Cancel</button></div>
+      </dialog>
     </section>
     <section class="view" id="view-bookkeeping"><div class="page-heading"><div><h1>Bookkeeping</h1><p class="subheading">Monthly books, statements and reconciliations.</p></div></div><p class="muted">Coming soon.</p></section>
     <section class="view" id="view-tax"><div class="page-heading"><div><h1>Tax</h1><p class="subheading">Tax computations, filings and deadlines.</p></div></div><p class="muted">Coming soon.</p></section>

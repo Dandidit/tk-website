@@ -33,6 +33,8 @@
         </div>
       </section>
       <section class="profile-card"><p class="eyebrow">BUSINESS</p><h2>Company details</h2><div id="company-grid" class="detail-grid"></div></section>
+      <section class="profile-card" id="bank-card" hidden><p class="eyebrow">BUSINESS</p><h2>Bank accounts</h2><p class="muted">Used to label bank statements you upload in Documents.</p><div id="bank-list"></div>
+        <form id="bank-form" class="detail-grid"><label class="detail"><span class="field-label">Name</span><input id="bank-nickname" required maxlength="60" placeholder="Current account"></label><label class="detail"><span class="field-label">Bank</span><input id="bank-name" maxlength="60" placeholder="Maybank"></label><label class="detail"><span class="field-label">Last 4 digits</span><input id="bank-last4" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="1234"></label><div class="detail"><button class="button button-primary" type="submit">Add account</button> <span id="bank-message" class="muted"></span></div></form></section>
       <section class="profile-card"><p class="eyebrow">BUSINESS</p><h2>Business answers</h2><div id="answers-grid" class="detail-grid"></div></section>
       <section class="profile-card"><p class="eyebrow">OWNERSHIP</p><h2>Directors and shareholders</h2><div id="owners-list"></div></section>
       <section class="profile-card"><div class="section-heading"><div><p class="eyebrow">CHECKLIST</p><h2>Onboarding items</h2></div><span id="item-count" class="muted"></span></div><div id="items-list" class="items-list"></div></section>

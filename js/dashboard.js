@@ -31,9 +31,7 @@ $("#user-avatar").textContent = initials(user.name||user.email);
 $("#today-label").textContent = new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("#logout-button").addEventListener("click",logout);
 if(isAdmin){
-  $("#upload-form").hidden=true;
-  $("#document-client-filter-wrap").hidden=false;
-  $("#document-client-heading").hidden=false;
+  $("#upload-form").closest(".card").hidden=true;
   const link=document.createElement("a");link.href="/admin.html";link.className="text-link";link.textContent="Admin Page";$(".sidebar-user")?.append(link);
   const navLink=document.createElement("a");navLink.href="/admin.html";navLink.className="nav-item admin-nav-link";navLink.textContent="Admin Page";$("#portal-nav")?.append(navLink);
 }
@@ -47,7 +45,7 @@ $$(".nav-item").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.v
 
 function renderCore(){
   const company=state.onboarding?.onboarding?.co?.name;if(company)$("#sidebar-company").textContent=company;
-  renderCalendar();renderPending();renderChecklist();renderLatestActivity();renderProfile();renderClientFilter();renderDocuments();renderUploadOptions();
+  renderCalendar();renderPending();renderChecklist();renderLatestActivity();renderProfile();renderDocuments();renderUploadOptions();
 }
 async function loadCoreData(){
   const results = await Promise.allSettled([
@@ -74,7 +72,7 @@ function calendarItems(){
   }
   return out;
 }
-const TYPE_COLOR = {bookkeeping:"#17703C",appointment:"#2456D6",adhoc:"#B45309",reminder:"#0E7490",deadline:"#7C3AED"};
+const TYPE_COLOR = {bookkeeping:"var(--portal-brand)",appointment:"var(--portal-ink)",adhoc:"var(--portal-warning)",reminder:"var(--portal-muted)",deadline:"var(--portal-negative)"};
 const isOver = i => !i.done && !i.report && i.date < ymd(new Date());
 const visibleItems = () => calendarItems().filter(i=>!state.off[i.type]);
 const itemMark = i => i.done ? "✓ " : isOver(i) ? "! " : "";
@@ -86,7 +84,7 @@ function renderCalendar(){
   for(let i=0;i<first;i++)html+='<div class="day empty"></div>';
   for(let day=1;day<=days;day++){
     const key=ymd(new Date(y,m,day)),its=byDay.get(key)||[];
-    html+=`<div class="day${key===todayKey?" today":""}${key===state.selected?" selected":""}" data-day="${key}"><span class="day-num">${day}</span>${its.slice(0,2).map(i=>`<span class="day-task${i.done?" done":isOver(i)?" overdue":""}" style="--tc:${TYPE_COLOR[i.type]||"#5A6475"}" title="${escapeHtml(i.label)}">${itemMark(i)}${escapeHtml(i.label)}</span>`).join("")}${its.length>2?`<span class="day-more">+${its.length-2} more</span>`:""}</div>`;
+    html+=`<div class="day${key===todayKey?" today":""}${key===state.selected?" selected":""}" data-day="${key}"><span class="day-num">${day}</span>${its.slice(0,2).map(i=>`<span class="day-task${i.done?" done":isOver(i)?" overdue":""}" style="--tc:${TYPE_COLOR[i.type]||"var(--portal-muted)"}" title="${escapeHtml(i.label)}">${itemMark(i)}${escapeHtml(i.label)}</span>`).join("")}${its.length>2?`<span class="day-more">+${its.length-2} more</span>`:""}</div>`;
   }
   $("#calendar-grid").innerHTML=html;
   $$("#calendar-grid [data-day]").forEach(el=>el.addEventListener("click",()=>{state.selected=state.selected===el.dataset.day?null:el.dataset.day;renderCalendar();}));
@@ -114,11 +112,11 @@ function getOnboardingTasks(){
   return ID_ORDER.filter(id=>!SETTLED.includes(itemStatus(S,id))).map(id=>({title:ITEMS[id].label,detail:S.items[id]?.note||"Onboarding item requires attention",warning:false}));
 }
 function renderPending(){
-  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs"}:{text:"View",day:i.date}}));
+  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs",eventId:i.ev.id}:{text:"View",day:i.date}}));
   const pending=getOnboardingTasks().slice(0,3).map(t=>({...t,action:{text:"Open",href:"/onboarding.html"}}));
   const entries=[...pending,...upcoming].slice(0,5);$("#pending-count").textContent=entries.length;
   $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):'<p class="muted">You’re all caught up. No pending tasks or upcoming appointments.</p>';
-  $$("#pending-list [data-todo]").forEach(b=>b.addEventListener("click",()=>{const a=entries[b.dataset.todo].action;if(a.view)switchView(a.view);else{state.selected=a.day;state.month=new Date(`${a.day}T00:00:00`);state.month.setDate(1);renderCalendar();}}));
+  $$("#pending-list [data-todo]").forEach(b=>b.addEventListener("click",()=>{const a=entries[b.dataset.todo].action;if(a.view){switchView(a.view);if(a.eventId){$("#upload-event").value=a.eventId;applyEventPreset();}}else{state.selected=a.day;state.month=new Date(`${a.day}T00:00:00`);state.month.setDate(1);renderCalendar();}}));
 }
 function renderChecklist(){
   const S=getOnboardingState(),{done,total}=S?itemStats(S):{done:0,total:ID_ORDER.length};
@@ -181,71 +179,119 @@ function applyXero(data){
 function showXeroError(error){
     setXeroState("Xero unavailable",true);$("#cash-balance").textContent="—";$("#invoice-total").textContent="—";$("#invoice-caption").textContent=error.message||"Unable to retrieve Xero data.";$("#cash-caption").textContent="Xero data could not be loaded.";$("#profile-xero-name").textContent="Not connected";$("#profile-xero-caption").textContent=error.message||"No Xero organisation is assigned.";$("#profile-xero-indicator").classList.add("error");$("#profit-chart").innerHTML=`<div class="chart-empty">${escapeHtml(error.message||"Xero financial data is unavailable.")}</div>`;
 }
-function statementClientKey(statement){
-  return String(statement.user_id ?? statement.user_email ?? "unknown");
-}
-function renderClientFilter(){
-  if(!isAdmin)return;
-  const select=$("#document-client-filter");
-  const clients=new Map();
-  for(const statement of state.statements){
-    const key=statementClientKey(statement);
-    if(key==="unknown")continue;
-    if(!clients.has(key))clients.set(key,{name:statement.user_name||statement.user_email||"Unnamed client",email:statement.user_email||""});
-  }
-  const selected=state.documentClientFilter;
-  select.innerHTML='<option value="all">All clients</option>'+[...clients.entries()]
-    .sort((a,b)=>a[1].name.localeCompare(b[1].name))
-    .map(([key,client])=>`<option value="${escapeHtml(key)}">${escapeHtml(client.name)}${client.email&&client.email!==client.name?` · ${escapeHtml(client.email)}`:""}</option>`).join("");
-  select.value=clients.has(selected)?selected:"all";
-  state.documentClientFilter=select.value;
-}
-function renderDocuments(){
-  let docs=state.statements.filter(()=>state.documentFilter==="all"||state.documentFilter==="Uploads");
-  if(isAdmin&&state.documentClientFilter!=="all")docs=docs.filter(d=>statementClientKey(d)===state.documentClientFilter);
-  const body=$("#document-rows");
-  if(!docs.length){
-    const message=state.documentFilter==="Reports"||state.documentFilter==="Tax"?"No documents in this category yet.":"No uploaded bank statements found for this selection.";
-    body.innerHTML=`<tr><td colspan="${isAdmin?6:5}" class="empty-cell">${message}</td></tr>`;return;
-  }
-  body.innerHTML=docs.map(d=>{
-    const raw=String(d.parse_status||"pending").toLowerCase();
-    const done=["completed","complete","success","parsed","succeeded"].includes(raw);
-    const failed=["failed","error"].includes(raw);
-    const cls=done?"":failed?"error":"warning";
-    const label=done?"Processed":failed?"Failed":raw.replaceAll("_"," ");
-    const clientCell=isAdmin?`<td><strong>${escapeHtml(d.user_name||"Unnamed client")}</strong>${d.user_email?`<small class="document-client-email">${escapeHtml(d.user_email)}</small>`:""}</td>`:"";
-    return `<tr><td>${escapeHtml(d.original_filename||"Untitled document")}</td><td>${escapeHtml(d.event_title?eventTitle({type:"bookkeeping",title:d.event_title,period:d.event_period}):"Uploads")}</td><td>${escapeHtml(formatDate(d.created_at))}</td><td><span class="document-status ${cls}">${escapeHtml(label)}</span></td>${clientCell}<td><button class="file-action" type="button" data-open-statement="${escapeHtml(d.id)}">Open</button></td></tr>`;
-  }).join("");
-  body.querySelectorAll("[data-open-statement]").forEach(b=>b.addEventListener("click",()=>openStatement(b.dataset.openStatement,b)));
-}
-$$("[data-filter]").forEach(b=>b.addEventListener("click",()=>{state.documentFilter=b.dataset.filter; $$("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderDocuments();}));
-$("#document-client-filter")?.addEventListener("change",event=>{state.documentClientFilter=event.target.value;renderDocuments();});
-async function openStatement(id,button){
-  const original=button.textContent;button.disabled=true;button.textContent="Opening…";
-  try{const token=await getJWT();if(!token)throw new Error("Your session has expired. Please sign in again.");const response=await fetch(`/api/client?action=onboarding-file&id=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${token}`}});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Unable to open this document.");}const url=URL.createObjectURL(await response.blob());const win=window.open(url,"_blank","noopener,noreferrer");if(!win)throw new Error("Pop-up blocked. Please allow pop-ups and try again.");setTimeout(()=>URL.revokeObjectURL(url),60000);}
-  catch(e){alert(e.message);}finally{button.disabled=false;button.textContent=original;}
-}
-$("#statement-file").addEventListener("change",async()=>{
-  const file=$("#statement-file").files?.[0];if(!file)return;const msg=$("#upload-message"),eventId=$("#upload-event").value,allowed=["application/pdf","image/jpeg","image/png"];
-  if(!eventId){setMessage(msg,"Select what this upload is for first.",true);$("#statement-file").value="";return;}
-  if(!allowed.includes(file.type)){setMessage(msg,"Only PDF, JPG and PNG files are allowed.",true);$("#statement-file").value="";return;}
-  setMessage(msg,"Uploading…");
-  try{
-    const {upload}=await import("https://cdn.jsdelivr.net/npm/@vercel/blob@2.8.0/client/+esm"),token=await getJWT();if(!token)throw new Error("Your session has expired. Please sign in again.");
-    const blob=await upload(`bank-statements/${user.id}/${Date.now()}-${file.name}`,file,{access:"private",handleUploadUrl:`${location.origin}/api/upload`,headers:{Authorization:`Bearer ${token}`}});
-    const statement=await apiFetch("/api/finance?action=statements",{method:"POST",body:JSON.stringify({originalFilename:file.name,storageUrl:blob.url,storagePath:blob.pathname,fileSize:file.size,eventId})});
-    setMessage(msg,"Upload complete. Processing statement…");await apiFetch("/api/finance?action=transactions",{method:"POST",body:JSON.stringify({statementId:statement.id})});setMessage(msg,"Document uploaded and sent for processing.");await loadCoreData();
-  }catch(error){console.error(error);setMessage(msg,error.message||"Upload failed.",true);}finally{$("#statement-file").value="";}
-});
+const TYPES_BY={Bookkeeping:["Bank statement","Sales invoices","Purchase receipts","Other"],Tax:["CP204 acknowledgement","Tax computation","SST-02 return","Other"],Payroll:["Overtime sheet","Staff changes","Payroll records","Other"]};
+const MIME={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",xls:"application/vnd.ms-excel",csv:"text/csv",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",zip:"application/zip"};
+const MAX_BYTES=25*1024*1024,PAGE=10,STATUS_COLOR={Received:"",Processed:"",Rejected:"error"};
+const docs={q:"",service:"",type:"",status:"",from:"",to:"",sort:"up_desc",page:0,banks:[],again:null};
+const fileExt=name=>String(name).toLowerCase().split(".").pop();
+const lastDayOfMonth=ym=>{const [y,m]=ym.split("-").map(Number);return ymd(new Date(y,m,0));};
+const docNote=d=>d.doc_status==="Rejected"?{t:`Rejected: ${d.reject_reason}${d.reject_note?` – “${d.reject_note}”`:""}`,err:true}:d.replaces_id?{t:"Uploaded again · replaces the rejected file"}:d.bank_nickname?{t:`${d.bank_nickname} ···${d.bank_last4}`}:null;
 
+async function loadBankAccounts(){
+  try{state.banks=await apiFetch("/api/finance?action=bank-accounts");}catch(e){state.banks=[];}
+  renderUploadForm();
+}
+function renderUploadForm(){
+  const svc=$("#upload-service").value,typSel=$("#upload-type"),cur=typSel.value;
+  typSel.innerHTML=TYPES_BY[svc].map(t=>`<option>${escapeHtml(t)}</option>`).join("");
+  if(TYPES_BY[svc].includes(cur))typSel.value=cur;
+  const bank=typSel.value==="Bank statement";
+  $("#upload-bank-wrap").hidden=!bank;
+  const b=$("#upload-bank"),sel=b.value;
+  b.innerHTML='<option value="">Choose an account</option>'+(state.banks||[]).map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.nickname)}${a.bank_name?` · ${escapeHtml(a.bank_name)}`:""} ···${escapeHtml(a.last4)}</option>`).join("");
+  b.value=sel;
+  $("#browse-label").classList.toggle("disabled",bank&&!b.value);
+}
+["#upload-service","#upload-type","#upload-bank"].forEach(s=>$(s).addEventListener("change",renderUploadForm));
+$("#upload-service").addEventListener("change",()=>{$("#upload-type").value="";renderUploadForm();});
+$("#upload-event").addEventListener("change",applyEventPreset);
+function applyEventPreset(){
+  const ev=state.events.find(e=>e.id===$("#upload-event").value);
+  if(ev?.type==="bookkeeping"){
+    $("#upload-service").value="Bookkeeping";renderUploadForm();$("#upload-type").value="Bank statement";renderUploadForm();
+    if(ev.period){document.querySelector('input[name=cover][value=month]').checked=true;$("#upload-month").value=String(ev.period).slice(0,7);}
+  }
+}
 function renderUploadOptions(){
   const sel=$("#upload-event");if(!sel||isAdmin)return;
   const open=state.events.filter(e=>["bookkeeping","adhoc"].includes(e.type)&&!e.submitted_at&&e.status!=="cancelled").sort((a,b)=>String(a.event_date).localeCompare(String(b.event_date))).filter((e,n,all)=>all.findIndex(x=>(x.series_id||x.id)===(e.series_id||e.id))===n);
-  sel.innerHTML=open.length?'<option value="">Select what you are uploading for…</option>'+open.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(eventTitle(e))} (due ${escapeHtml(dayLabel(e.event_date))})</option>`).join(""):'<option value="">No uploads requested yet</option>';
-  $("#upload-form").classList.toggle("disabled",!open.length);
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Not for a specific request</option>'+open.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(eventTitle(e))} (due ${escapeHtml(dayLabel(e.event_date))})</option>`).join("");
+  sel.value=open.some(e=>e.id===cur)?cur:"";
+  $("#upload-event-wrap").hidden=!open.length;
 }
+function filteredDocs(){
+  const q=docs.q.toLowerCase();
+  const list=state.statements.filter(d=>(!docs.service||d.service===docs.service)&&(!docs.type||d.doc_type===docs.type)&&(!docs.status||d.doc_status===docs.status)&&(!docs.from||d.doc_date>=docs.from)&&(!docs.to||d.doc_date<=docs.to)&&(!q||String(d.original_filename).toLowerCase().includes(q)));
+  const by={up_desc:(a,b)=>b.created_at.localeCompare(a.created_at),up_asc:(a,b)=>a.created_at.localeCompare(b.created_at),doc_desc:(a,b)=>b.doc_date.localeCompare(a.doc_date),name:(a,b)=>String(a.original_filename).localeCompare(String(b.original_filename))}[docs.sort];
+  return list.sort(by);
+}
+function renderDocuments(){
+  const typeSel=$("#doc-type"),types=[...new Set(state.statements.map(d=>d.doc_type))].sort(),cur=docs.type;
+  typeSel.innerHTML='<option value="">All types</option>'+types.map(t=>`<option>${escapeHtml(t)}</option>`).join("");typeSel.value=types.includes(cur)?cur:"";docs.type=typeSel.value;
+  const rejected=state.statements.filter(d=>d.doc_status==="Rejected");
+  $("#reupload-card").hidden=!rejected.length;
+  $("#reupload-list").innerHTML=rejected.map(d=>`<div class="reupload-item"><div><strong>${escapeHtml(d.original_filename)}</strong><small>${escapeHtml(d.service)} · ${escapeHtml(d.doc_type)} · ${escapeHtml(dayLabel(d.doc_date))} · rejected ${escapeHtml(dayLabel(d.rejected_at))}</small><small>${escapeHtml(d.reject_reason||"")}${d.reject_note?` – “${escapeHtml(d.reject_note)}”`:""}</small><small>Reminder emails until it is uploaded</small></div><button class="button button-outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button></div>`).join("");
+  const list=filteredDocs(),pages=Math.max(1,Math.ceil(list.length/PAGE));docs.page=Math.min(docs.page,pages-1);
+  const shown=list.slice(docs.page*PAGE,docs.page*PAGE+PAGE),body=$("#document-rows");
+  const filtered=docs.q||docs.service||docs.type||docs.status||docs.from||docs.to;
+  $("#doc-clear").hidden=!filtered;
+  $("#doc-count").textContent=!list.length?"0 results":list.length>PAGE?`${docs.page*PAGE+1}–${docs.page*PAGE+shown.length} of ${list.length}`:`${list.length} shown`;
+  body.innerHTML=shown.length?shown.map(d=>{const n=docNote(d);return `<tr><td>${escapeHtml(d.original_filename||"Untitled document")}${n?`<span class="doc-note-line${n.err?" error":""}">${escapeHtml(n.t)}</span>`:""}</td><td>${escapeHtml(d.service)}</td><td>${escapeHtml(dayLabel(d.doc_date))}</td><td>${escapeHtml(formatDate(d.created_at))}</td><td><span class="document-status ${STATUS_COLOR[d.doc_status]??"warning"}">${escapeHtml(d.doc_status)}</span></td><td>${d.doc_status==="Rejected"?`<button class="button button-outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button>`:`<button class="file-action" type="button" data-open-statement="${escapeHtml(d.id)}">Open</button>`}</td></tr>`;}).join(""):`<tr><td colspan="6" class="empty-cell">${state.statements.length?"No files match these filters.":"No files yet. Use Upload above to add your first file."}</td></tr>`;
+  $("#doc-pager").hidden=pages<2;$("#doc-page").textContent=`Page ${docs.page+1} of ${pages}`;$("#doc-prev").disabled=docs.page===0;$("#doc-next").disabled=docs.page>=pages-1;
+  $$("[data-open-statement]").forEach(b=>b.addEventListener("click",()=>openStatement(b.dataset.openStatement,b)));
+  $$("[data-again]").forEach(b=>b.addEventListener("click",()=>openAgain(b.dataset.again)));
+}
+[["#doc-q","q"],["#doc-service","service"],["#doc-type","type"],["#doc-status","status"],["#doc-from","from"],["#doc-to","to"],["#doc-sort","sort"]].forEach(([sel,key])=>$(sel).addEventListener("input",e=>{docs[key]=e.target.value;docs.page=0;renderDocuments();}));
+$("#doc-clear").addEventListener("click",()=>{Object.assign(docs,{q:"",service:"",type:"",status:"",from:"",to:"",page:0});["#doc-q","#doc-service","#doc-type","#doc-status","#doc-from","#doc-to"].forEach(s=>$(s).value="");renderDocuments();});
+$("#doc-prev").addEventListener("click",()=>{docs.page--;renderDocuments();});
+$("#doc-next").addEventListener("click",()=>{docs.page++;renderDocuments();});
+async function openStatement(id,button){
+  const original=button.textContent;button.disabled=true;button.textContent="Opening…";
+  try{const token=await getJWT();if(!token)throw new Error("Your session has expired. Please sign in again.");const response=await fetch(`/api/client?action=onboarding-file&id=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${token}`}});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Unable to open this document.");}const url=URL.createObjectURL(await response.blob());if(!window.open(url,"_blank","noopener,noreferrer"))throw new Error("Pop-up blocked. Allow pop-ups and try again.");setTimeout(()=>URL.revokeObjectURL(url),60000);}
+  catch(e){alert(e.message);}finally{button.disabled=false;button.textContent=original;}
+}
+async function uploadFile(file,extra){
+  if(!MIME[fileExt(file.name)])throw new Error(`${file.name}: this file type is not allowed.`);
+  if(file.size>MAX_BYTES)throw new Error(`${file.name}: files can be up to 25 MB.`);
+  const {upload}=await import("https://cdn.jsdelivr.net/npm/@vercel/blob@2.8.0/client/+esm"),token=await getJWT();if(!token)throw new Error("Your session has expired. Please sign in again.");
+  const blob=await upload(`bank-statements/${user.id}/${Date.now()}-${file.name}`,file,{access:"private",contentType:MIME[fileExt(file.name)],handleUploadUrl:`${location.origin}/api/upload`,headers:{Authorization:`Bearer ${token}`}});
+  const statement=await apiFetch("/api/finance?action=statements",{method:"POST",body:JSON.stringify({originalFilename:file.name,storageUrl:blob.url,storagePath:blob.pathname,fileSize:file.size,...extra})});
+  if(statement.doc_type==="Bank statement"&&fileExt(file.name)==="pdf")apiFetch("/api/finance?action=transactions",{method:"POST",body:JSON.stringify({statementId:statement.id})}).catch(e=>console.warn("Parse:",e));
+  return statement;
+}
+$("#statement-file").addEventListener("change",async()=>{
+  const files=[...$("#statement-file").files],msg=$("#upload-message");if(!files.length)return;
+  const typ=$("#upload-type").value,mode=document.querySelector("input[name=cover]:checked").value,bank=$("#upload-bank").value;
+  const docDate=mode==="month"?($("#upload-month").value&&lastDayOfMonth($("#upload-month").value)):$("#upload-date").value;
+  const fail=m=>{setMessage(msg,m,true);$("#statement-file").value="";};
+  if(typ==="Bank statement"&&!bank)return fail("Choose the bank account first.");
+  if(!docDate)return fail(mode==="month"?"Choose the month.":"Choose the document date.");
+  const extra={service:$("#upload-service").value,docType:typ,docDate,bankAccountId:typ==="Bank statement"?bank:null,eventId:$("#upload-event").value||null};
+  let done=0;
+  try{
+    for(const file of files){setMessage(msg,`Uploading ${done+1} of ${files.length}…`);await uploadFile(file,extra);done++;extra.eventId=null;}
+    setMessage(msg,`${done} file${done===1?"":"s"} uploaded. We'll let you know when ${done===1?"it's":"they're"} processed.`);
+  }catch(error){console.error(error);setMessage(msg,error.message||"Upload failed.",true);}
+  finally{$("#statement-file").value="";await loadCoreData();}
+});
+function openAgain(id){
+  const d=state.statements.find(x=>x.id===id);if(!d)return;docs.again=d;
+  $("#ru-file").textContent=d.original_filename;$("#ru-by").textContent=`Rejected on ${dayLabel(d.rejected_at)}`;
+  $("#ru-reason").textContent=d.reject_reason||"";$("#ru-note").textContent=d.reject_note?`“${d.reject_note}”`:"";
+  $("#ru-keep").textContent=`The new file keeps the same details: ${d.service} · ${d.doc_type} · ${dayLabel(d.doc_date)}`;
+  $("#ru-picked").textContent="";setMessage($("#ru-message"),"");$("#reupload-dialog").showModal();
+}
+$("#ru-cancel").addEventListener("click",()=>$("#reupload-dialog").close());
+$("#ru-input").addEventListener("change",async()=>{
+  const file=$("#ru-input").files?.[0],msg=$("#ru-message");if(!file||!docs.again)return;
+  $("#ru-picked").textContent=file.name;setMessage(msg,"Uploading…");
+  try{await uploadFile(file,{replacesId:docs.again.id});$("#reupload-dialog").close();await loadCoreData();setMessage($("#upload-message"),"Sent. Your bookkeeper will check the new file.");}
+  catch(error){console.error(error);setMessage(msg,error.message||"Upload failed.",true);}
+  finally{$("#ru-input").value="";}
+});
 
 const cachedCore=cacheGet("core");
 if(cachedCore){Object.assign(state,cachedCore);renderCore();}
-await Promise.all([loadCoreData(),loadXero()]);
+await Promise.all([loadCoreData(),loadXero(),isAdmin?Promise.resolve():loadBankAccounts()]);
+renderUploadForm();

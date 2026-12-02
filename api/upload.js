@@ -2,13 +2,19 @@ import { handleUpload } from "@vercel/blob/client";
 import { requireAuth } from "../lib/auth.js";
 import { statementPrefix, onboardingPrefix, isOwnedBlob } from "../lib/blob-paths.js";
 
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
 
-const allowedTypes = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png"
-];
+const allowedTypes = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel",
+  csv: "text/csv",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  zip: "application/zip"
+};
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -33,30 +39,13 @@ export default async function handler(req, res) {
           throw new Error("Invalid upload location.");
         }
 
-        const lower = pathname.toLowerCase();
-
-        const allowed = allowedTypes.some(type => {
-          if (type === "application/pdf") {
-            return lower.endsWith(".pdf");
-          }
-
-          if (type === "image/jpeg") {
-            return lower.endsWith(".jpg") || lower.endsWith(".jpeg");
-          }
-
-          if (type === "image/png") {
-            return lower.endsWith(".png");
-          }
-
-          return false;
-        });
-
-        if (!allowed) {
-          throw new Error("Only PDF, JPG and PNG files are allowed.");
+        const ext = pathname.toLowerCase().split(".").pop();
+        if (!allowedTypes[ext]) {
+          throw new Error("This file type is not allowed.");
         }
 
         return {
-          allowedContentTypes: allowedTypes,
+          allowedContentTypes: [...new Set([...Object.values(allowedTypes), "application/x-zip-compressed", "application/octet-stream"])],
           maximumSizeInBytes: MAX_UPLOAD_BYTES,
           addRandomSuffix: true,
           allowOverwrite: false,

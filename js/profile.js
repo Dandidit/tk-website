@@ -117,6 +117,29 @@ async function loadProfile() {
   document.getElementById("profile-skeleton")?.remove();
 }
 
+async function loadBanks() {
+  const rows = await apiFetch("/api/finance?action=bank-accounts");
+  document.getElementById("bank-list").innerHTML = rows.length ? rows.map(a => `<div class="item-row"><div><div class="item-title">${escapeHtml(a.nickname)}</div><div class="item-meta">${escapeHtml(a.bank_name)} ···${escapeHtml(a.last4)}</div></div><button class="button button-quiet" type="button" data-bank-del="${escapeHtml(a.id)}">Remove</button></div>`).join("") : `<p class="empty">No bank accounts yet.</p>`;
+}
+if (!requestedUserId || requestedUserId === currentUser.id) {
+  document.getElementById("bank-card").hidden = false;
+  document.getElementById("bank-list").addEventListener("click", async e => {
+    const b = e.target.closest("[data-bank-del]");
+    if (!b || !confirm("Remove this bank account? Existing files keep their details.")) return;
+    await apiFetch(`/api/finance?action=bank-accounts&id=${encodeURIComponent(b.dataset.bankDel)}`, { method: "DELETE" });
+    await loadBanks();
+  });
+  document.getElementById("bank-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = document.getElementById("bank-message");
+    try {
+      await apiFetch("/api/finance?action=bank-accounts", { method: "POST", body: JSON.stringify({ nickname: document.getElementById("bank-nickname").value, bankName: document.getElementById("bank-name").value, last4: document.getElementById("bank-last4").value }) });
+      e.target.reset(); msg.textContent = "Added."; await loadBanks();
+    } catch (err) { msg.textContent = err.message || "Could not add account."; }
+  });
+  loadBanks().catch(() => {});
+}
+
 try {
   await loadProfile();
 } catch (error) {
