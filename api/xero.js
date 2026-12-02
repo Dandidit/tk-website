@@ -375,7 +375,11 @@ async function fetchCalendarMonthNetProfit(tenantGet, monthsBack, limit) {
     const rows = extractReport(reports[i]);
     const netProfitRow = rows.find(r => /net profit|net income/i.test(String(r[0] || "")));
     const value = netProfitRow ? Number(String(netProfitRow[1] ?? "0").replace(/,/g, "")) : null;
-    return { label: m.label, fromDate: m.fromDate, toDate: m.toDate, netProfit: Number.isFinite(value) ? value : null };
+    const incomeRow = rows.find(r => /^total (trading )?income$/i.test(String(r[0] || "").trim()));
+    const income = incomeRow ? Number(String(incomeRow[1] ?? "0").replace(/,/g, "")) : null;
+    const netProfit = Number.isFinite(value) ? value : null;
+    const hasIncome = Number.isFinite(income);
+    return { label: m.label, fromDate: m.fromDate, toDate: m.toDate, netProfit, income: hasIncome ? income : null, expenses: hasIncome && netProfit !== null ? income - netProfit : null };
   });
 }
 

@@ -8,7 +8,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const user = await getAppUser();
 if (!user) throw new Error("Authentication required");
 
-const state = { onboarding:null, events:[], clients:[], selected:null, statements:[], month:new Date(new Date().getFullYear(),new Date().getMonth(),1), documentFilter:"all", documentClientFilter:"all" };
+const state = { onboarding:null, events:[], clients:[], selected:null,off:{}, statements:[], month:new Date(new Date().getFullYear(),new Date().getMonth(),1), documentFilter:"all", documentClientFilter:"all" };
 const isAdmin = user.role === "admin";
 const clientId = isAdmin ? new URLSearchParams(location.search).get("client") : null;
 const TYPE_LABEL = {bookkeeping:"Bookkeeping",appointment:"Appointment",adhoc:"Ad hoc upload",reminder:"Reminder",deadline:"Deadline"};
@@ -31,7 +31,6 @@ $("#user-avatar").textContent = initials(user.name||user.email);
 $("#today-label").textContent = new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("#logout-button").addEventListener("click",logout);
 if(isAdmin){
-  $("#set-event-button").hidden=false;
   $("#upload-form").hidden=true;
   $("#document-client-filter-wrap").hidden=false;
   $("#document-client-heading").hidden=false;
@@ -75,23 +74,33 @@ function calendarItems(){
   }
   return out;
 }
+const TYPE_COLOR = {bookkeeping:"#17703C",appointment:"#2456D6",adhoc:"#B45309",reminder:"#0E7490",deadline:"#7C3AED"};
+const isOver = i => !i.done && !i.report && i.date < ymd(new Date());
+const visibleItems = () => calendarItems().filter(i=>!state.off[i.type]);
+const itemMark = i => i.done ? "✓ " : isOver(i) ? "! " : "";
 function renderCalendar(){
   const d=state.month,y=d.getFullYear(),m=d.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),todayKey=ymd(new Date());
   $("#calendar-month").textContent=d.toLocaleDateString("en-MY",{month:"long",year:"numeric"});
-  const byDay=new Map();for(const it of calendarItems()){if(!byDay.has(it.date))byDay.set(it.date,new Set());byDay.get(it.date).add(it.type);}
-  let html=["M","T","W","T","F","S","S"].map(x=>`<div class="weekday">${x}</div>`).join("");
-  for(let i=0;i<first;i++)html+='<div class="day"></div>';
-  for(let day=1;day<=days;day++){const key=ymd(new Date(y,m,day)),types=byDay.get(key);html+=`<div class="day${key===todayKey?" today":""}${key===state.selected?" selected":""}" data-day="${key}">${day}${types?`<span class="day-dots">${[...types].map(t=>`<i class="t-${t}"></i>`).join("")}</span>`:""}</div>`;}
+  const byDay=new Map();for(const it of visibleItems()){if(!byDay.has(it.date))byDay.set(it.date,[]);byDay.get(it.date).push(it);}
+  let html=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<div class="weekday">${x}</div>`).join("");
+  for(let i=0;i<first;i++)html+='<div class="day empty"></div>';
+  for(let day=1;day<=days;day++){
+    const key=ymd(new Date(y,m,day)),its=byDay.get(key)||[];
+    html+=`<div class="day${key===todayKey?" today":""}${key===state.selected?" selected":""}" data-day="${key}"><span class="day-num">${day}</span>${its.slice(0,2).map(i=>`<span class="day-task${i.done?" done":isOver(i)?" overdue":""}" style="--tc:${TYPE_COLOR[i.type]||"#5A6475"}" title="${escapeHtml(i.label)}">${itemMark(i)}${escapeHtml(i.label)}</span>`).join("")}${its.length>2?`<span class="day-more">+${its.length-2} more</span>`:""}</div>`;
+  }
   $("#calendar-grid").innerHTML=html;
   $$("#calendar-grid [data-day]").forEach(el=>el.addEventListener("click",()=>{state.selected=state.selected===el.dataset.day?null:el.dataset.day;renderCalendar();}));
+  $("#calendar-legend").innerHTML=Object.keys(TYPE_LABEL).map(t=>`<label><input type="checkbox" data-type="${t}" ${state.off[t]?"":"checked"} style="accent-color:${TYPE_COLOR[t]}">${TYPE_LABEL[t]}</label>`).join("")+'<span class="legend-key"><s>✓ Done</s><b>! Overdue</b></span>';
+  $$("#calendar-legend [data-type]").forEach(el=>el.addEventListener("change",()=>{state.off[el.dataset.type]=!el.checked;renderCalendar();}));
+  const end=new Date();end.setDate(end.getDate()+7);const wk=visibleItems().filter(i=>i.date>=todayKey&&i.date<=ymd(end)).sort((a,b)=>a.date.localeCompare(b.date));
+  $("#week-events").innerHTML=wk.length?wk.map(i=>`<div class="week-row"><span class="week-date">${escapeHtml(new Date(`${i.date}T00:00:00`).toLocaleDateString("en-MY",{weekday:"short",day:"numeric",month:"short"}))}</span><i class="legend-dot" style="background:${TYPE_COLOR[i.type]}"></i><span class="week-title">${escapeHtml(i.label)}</span><small>${escapeHtml(TYPE_LABEL[i.type])}</small></div>`).join(""):'<p class="muted">Nothing due in the next 7 days.</p>';
   renderDayEvents();
 }
 function renderDayEvents(){
   const box=$("#day-events");
   if(!state.selected){box.innerHTML="";return;}
-  const items=calendarItems().filter(i=>i.date===state.selected);
-  box.innerHTML=items.length?items.map((i,n)=>`<div class="day-event"><i class="legend-dot t-${i.type}"></i><div><strong>${escapeHtml(i.label)}</strong><small>${escapeHtml(TYPE_LABEL[i.type])}${i.ev.start_time?` · ${escapeHtml(String(i.ev.start_time).slice(0,5))}`:""}${isAdmin&&!clientId?` · ${escapeHtml(i.ev.user_name||i.ev.user_email||"")}`:""}${i.done?" · Submitted":""}${i.ev.notes?` · ${escapeHtml(i.ev.notes)}`:""}</small></div>${isAdmin&&!i.report?`<button type="button" data-edit="${escapeHtml(i.ev.id)}">Edit</button>`:""}</div>`).join(""):`<p class="muted">Nothing on ${escapeHtml(dayLabel(state.selected))}.</p>`;
-  box.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openEventModal(state.events.find(e=>e.id===b.dataset.edit))));
+  const items=visibleItems().filter(i=>i.date===state.selected);
+  box.innerHTML=items.length?items.map(i=>`<div class="day-event"><i class="legend-dot" style="background:${TYPE_COLOR[i.type]}"></i><div><strong${i.done?' class="struck"':""}>${escapeHtml(i.label)}</strong><small>${escapeHtml(TYPE_LABEL[i.type])}${i.ev.start_time?` · ${escapeHtml(String(i.ev.start_time).slice(0,5))}`:""}${isAdmin&&!clientId?` · ${escapeHtml(i.ev.user_name||i.ev.user_email||"")}`:""}${i.done?" · Submitted":""}${i.ev.notes?` · ${escapeHtml(i.ev.notes)}`:""}</small></div></div>`).join(""):`<p class="muted">Nothing on ${escapeHtml(dayLabel(state.selected))}.</p>`;
 }
 $("#calendar-prev").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()-1);renderCalendar();});
 $("#calendar-next").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);renderCalendar();});
@@ -105,10 +114,11 @@ function getOnboardingTasks(){
   return ID_ORDER.filter(id=>!SETTLED.includes(itemStatus(S,id))).map(id=>({title:ITEMS[id].label,detail:S.items[id]?.note||"Onboarding item requires attention",warning:false}));
 }
 function renderPending(){
-  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · ${dayLabel(i.date)}`,tag:i.type==="reminder"?"Reminder":"Coming"}));
-  const pending=getOnboardingTasks().slice(0,3).map(t=>({...t,tag:t.warning?"Review":"Pending"}));
+  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs"}:{text:"View",day:i.date}}));
+  const pending=getOnboardingTasks().slice(0,3).map(t=>({...t,action:{text:"Open",href:"/onboarding.html"}}));
   const entries=[...pending,...upcoming].slice(0,5);$("#pending-count").textContent=entries.length;
-  $("#pending-list").innerHTML=entries.length?entries.map(x=>`<div class="activity-item"><span class="activity-tag${x.warning?" warning":""}">${escapeHtml(x.tag)}</span><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div></div>`).join(""):'<p class="muted">You’re all caught up. No pending tasks or upcoming appointments.</p>';
+  $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):'<p class="muted">You’re all caught up. No pending tasks or upcoming appointments.</p>';
+  $$("#pending-list [data-todo]").forEach(b=>b.addEventListener("click",()=>{const a=entries[b.dataset.todo].action;if(a.view)switchView(a.view);else{state.selected=a.day;state.month=new Date(`${a.day}T00:00:00`);state.month.setDate(1);renderCalendar();}}));
 }
 function renderChecklist(){
   const S=getOnboardingState(),{done,total}=S?itemStats(S):{done:0,total:ID_ORDER.length};
@@ -143,34 +153,17 @@ function cashFromRows(rows){
   return amounts.length?amounts.reduce((a,b)=>a+b,0):null;
 }
 function renderProfit(data){
-  // Server now sends real calendar months (1st -> end of month), already in
-  // chronological (oldest -> newest) order, each with a precomputed Net
-  // Profit figure — no more reconstructing this from Xero's raw report rows.
-  const months=(data.profitAndLossMonths||[]).filter(m=>m.netProfit!==null).slice(-6);
-  const values=months.map(m=>m.netProfit),labels=months.map(m=>m.label);
-  if(!values.length){$("#profit-chart").innerHTML='<div class="chart-empty">Profit &amp; Loss data is not available from Xero yet.</div>';return;}
-  // base/maxHalf sized so the deepest negative bar + its value label never
-  // collides with the fixed month-label row underneath (previous geometry let
-  // a near-max negative bar extend past the month labels and get clipped/
-  // overlapped, making the value unreadable).
-  const max=Math.max(...values.map(Math.abs),1),w=560,base=90,maxHalf=50,bw=42,gap=42,start=(w-(values.length*bw+(values.length-1)*gap))/2;
-  const monthY=base+maxHalf+32,viewH=monthY+14;
-  let svg=`<svg viewBox="0 0 ${w} ${viewH}" role="img" aria-label="Monthly net profit and loss"><line x1="18" x2="${w-18}" y1="${base}" y2="${base}" stroke="var(--portal-line)"/>`;
-  values.forEach((v,i)=>{
-    const h=Math.max(3,Math.abs(v)/max*maxHalf),x=start+i*(bw+gap),y=v>=0?base-h:base,color=v>=0?"var(--portal-positive)":"var(--portal-negative)";
-    const valueY=v>=0?y-8:y+h+15;
-    svg+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="5" fill="${color}"/>`;
-    svg+=`<text x="${x+bw/2}" y="${valueY}" text-anchor="middle" fill="${color}" font-size="10" font-weight="600">${escapeHtml(money(v))}</text>`;
-    svg+=`<text x="${x+bw/2}" y="${monthY}" text-anchor="middle" fill="var(--portal-muted)" font-size="11">${escapeHtml(labels[i]||String(i+1))}</text>`;
-  });
-  $("#profit-chart").innerHTML=svg+"</svg><p class='muted'>Monthly net profit/loss · Values supplied by Xero.</p>";
+  const months=(data.profitAndLossMonths||[]).filter(m=>m.netProfit!==null).slice(-6).reverse();
+  if(!months.length){$("#profit-chart").innerHTML='<div class="chart-empty">Profit &amp; Loss data is not available from Xero yet.</div>';return;}
+  const cell=v=>v===null||v===undefined?"—":money(v);
+  $("#profit-chart").innerHTML=`<div class="table-wrap"><table class="pl-table"><thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Profit</th></tr></thead><tbody>${months.map(m=>`<tr><td>${escapeHtml(m.label)}</td><td>${cell(m.income)}</td><td>${cell(m.expenses)}</td><td class="${m.netProfit<0?"neg":""}">${money(m.netProfit)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function setXeroState(text,error=false){const el=$("#xero-state");el.innerHTML=`<i></i>${escapeHtml(text)}`;el.classList.toggle("error",error);}
 async function loadXero(){
   if(user.role==="admin"){
     setXeroState("Admin account",true);$("#cash-caption").textContent="Open a client account to view its financial data.";$("#invoice-caption").textContent="This admin account has no client organisation mapping.";$("#profit-chart").innerHTML='<div class="chart-empty">Open a client account to view its Xero financial data.</div>';$("#profile-xero-name").textContent="Managed by TeraKira";$("#profile-xero-caption").textContent="Organisation connections are managed in the admin portal.";return;
   }
-  const cachedXero=cacheGet("xero");if(cachedXero){try{applyXero(cachedXero);}catch{}}
+  // const cachedXero=cacheGet("xero");if(cachedXero){try{applyXero(cachedXero);}catch{}}
   try{
     const data=await apiFetch("/api/xero?action=dashboard");cacheSet("xero",data);applyXero(data);
   }catch(error){
@@ -252,82 +245,6 @@ function renderUploadOptions(){
   sel.innerHTML=open.length?'<option value="">Select what you are uploading for…</option>'+open.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(eventTitle(e))} (due ${escapeHtml(dayLabel(e.event_date))})</option>`).join(""):'<option value="">No uploads requested yet</option>';
   $("#upload-form").classList.toggle("disabled",!open.length);
 }
-
-// ---- Set event modal (admin) ----
-const ev$ = id => document.getElementById(`event-${id}`);
-const modal = $("#event-modal");
-let editing = null;
-function syncEventForm(){
-  const type=ev$("type").value,bk=type==="bookkeeping",ap=type==="appointment";
-  ev$("title-wrap").hidden=bk;ev$("title").required=!bk;
-  ev$("period-wrap").hidden=!bk;ev$("time-wrap").hidden=!ap;ev$("time").required=ap;
-  ev$("date-label").textContent=bk?"Submit by":ap?"Date":type==="adhoc"?"Upload by":"Date";
-  const ret=ev$("return");ret.hidden=!bk;
-  if(bk){const base=ev$("date").value;if(base){const d=new Date(`${base}T00:00:00`);d.setDate(d.getDate()+15);ret.textContent=`Bookkeeper Report due ${dayLabel(ymd(d))} (15 days after documents are submitted).`;}else ret.textContent="Bookkeeper Report is due 15 days after documents are submitted.";}
-  ev$("repeat-opts").hidden=!ev$("repeat-on").checked;
-}
-function openEventModal(event){
-  editing=event||null;
-  ev$("heading").textContent=editing?"Edit event":"Set event";
-  ev$("message").textContent="";ev$("message").classList.remove("error");
-  $("#event-form").reset();
-  const pickClient=!clientId&&!editing;
-  ev$("client-wrap").hidden=!pickClient;ev$("client").required=pickClient;
-  ev$("client-fixed").hidden=pickClient;
-  if(pickClient)ev$("client").innerHTML='<option value="">Select client…</option>'+state.clients.map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.name||c.email)}${c.name&&c.email?` · ${escapeHtml(c.email)}`:""}</option>`).join("");
-  else{const c=state.clients.find(x=>x.id===(editing?.user_id||clientId));ev$("client-fixed").textContent=`Client: ${c?(c.name||c.email):(editing?.user_name||"Unknown")}`;}
-  ev$("type").disabled=!!editing;
-  ev$("repeat-wrap").hidden=!!editing;
-  ev$("delete").hidden=!editing;
-  const series=!!editing?.series_id;
-  ev$("scope-wrap").hidden=!series;
-  if(editing){
-    ev$("type").value=editing.type;ev$("title").value=editing.type==="bookkeeping"?"":editing.title;
-    ev$("period").value=editing.period?String(editing.period).slice(0,7):"";
-    ev$("date").value=String(editing.event_date).slice(0,10);
-    ev$("time").value=editing.start_time?String(editing.start_time).slice(0,5):"";
-    if(editing.duration_min)ev$("duration").value=String(editing.duration_min);
-    ev$("notes").value=editing.notes||"";
-  }else{
-    ev$("type").value="bookkeeping";
-    ev$("date").value=state.selected||ymd(new Date());
-    ev$("time").value="10:00";
-  }
-  if(!editing||!ev$("period").value)ev$("period").value=ev$("date").value.slice(0,7);
-  syncEventForm();
-  modal.hidden=false;
-}
-function closeEventModal(){modal.hidden=true;editing=null;}
-async function eventRequest(url,options){
-  const save=ev$("save");save.disabled=true;
-  try{const r=await apiFetch(url,options);closeEventModal();await loadCoreData();return r;}
-  catch(error){setMessage(ev$("message"),error.message||"Could not save the event.",true);}
-  finally{save.disabled=false;}
-}
-$("#set-event-button")?.addEventListener("click",()=>openEventModal(null));
-$$(".event-close").forEach(b=>b.addEventListener("click",closeEventModal));
-modal.addEventListener("click",e=>{if(e.target===modal)closeEventModal();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeEventModal();});
-["type","date","repeat-on"].forEach(id=>ev$(id).addEventListener("change",()=>{
-  if(id==="date"&&ev$("period").value.slice(0,7)!==ev$("date").value.slice(0,7)&&!editing)ev$("period").value=ev$("date").value.slice(0,7);
-  syncEventForm();
-}));
-$("#event-form").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const body={type:ev$("type").value,title:ev$("title").value.trim(),eventDate:ev$("date").value,startTime:ev$("time").value,duration:ev$("duration").value,period:ev$("period").value,notes:ev$("notes").value.trim()};
-  if(editing){
-    const scope=ev$("scope-wrap").hidden?"one":ev$("scope").value;
-    return eventRequest("/api/client?action=events",{method:"PATCH",body:JSON.stringify({...body,id:editing.id,scope})});
-  }
-  if(ev$("repeat-on").checked){body.repeat=ev$("repeat").value;body.repeatUntil=ev$("until").value||null;}
-  body.userId=clientId||ev$("client").value;
-  return eventRequest("/api/client?action=events",{method:"POST",body:JSON.stringify(body)});
-});
-ev$("delete").addEventListener("click",async()=>{
-  if(!editing||!confirm("Delete this event?"))return;
-  const scope=ev$("scope-wrap").hidden?"one":ev$("scope").value;
-  await eventRequest(`/api/client?action=events&id=${encodeURIComponent(editing.id)}&scope=${scope}`,{method:"DELETE"});
-});
 
 const cachedCore=cacheGet("core");
 if(cachedCore){Object.assign(state,cachedCore);renderCore();}

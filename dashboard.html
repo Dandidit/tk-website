@@ -47,9 +47,10 @@
       <div class="grid grid-two home-top">
         <section class="card calendar-card">
           <div class="card-heading"><h2>Calendar</h2><span class="muted" id="calendar-month"></span></div>
-          <div class="calendar-controls"><button type="button" class="set-event-button" id="set-event-button" hidden>+ Set event</button><button type="button" id="calendar-prev" aria-label="Previous month">‹</button><button type="button" id="calendar-next" aria-label="Next month">›</button></div>
+          <div class="calendar-controls"><button type="button" id="calendar-prev" aria-label="Previous month">‹</button><button type="button" id="calendar-next" aria-label="Next month">›</button></div>
           <div class="calendar" id="calendar-grid"><div class="sk sk-calendar"></div></div>
-          <div class="calendar-legend"><span><i class="legend-dot t-bookkeeping"></i>Bookkeeping</span><span><i class="legend-dot t-appointment"></i>Appointment</span><span><i class="legend-dot t-adhoc"></i>Ad hoc</span><span><i class="legend-dot t-reminder"></i>Reminder</span></div>
+          <div class="calendar-legend" id="calendar-legend"></div>
+          <div class="week-list"><strong>This week</strong><div id="week-events"></div></div>
           <div id="day-events" class="day-events"></div>
         </section>
         <section class="card">
@@ -138,43 +139,6 @@
     <section class="view" id="view-esg"><div class="page-heading"><div><h1>ESG</h1><p class="subheading">Sustainability reporting support.</p></div></div><p class="muted">Coming soon.</p></section>
   </main>
 
-
-  <div id="event-modal" class="event-modal" hidden>
-    <section class="event-dialog" role="dialog" aria-modal="true" aria-labelledby="event-heading">
-      <div class="event-head"><h2 id="event-heading">Set event</h2><button class="event-close" type="button" aria-label="Close">×</button></div>
-      <form id="event-form" class="event-form">
-        <label id="event-client-wrap">Client<select id="event-client" required></select></label>
-        <p id="event-client-fixed" class="muted" hidden></p>
-        <label>Event type
-          <select id="event-type">
-            <option value="bookkeeping">Bookkeeping · Monthly document</option>
-            <option value="appointment">Appointment</option>
-            <option value="adhoc">Ad hoc upload</option>
-            <option value="reminder">Reminder</option>
-          </select>
-        </label>
-        <label id="event-title-wrap">Title<input id="event-title" maxlength="160" placeholder="Add title"></label>
-        <label id="event-period-wrap">Bookkeeping month<input id="event-period" type="month"></label>
-        <label><span id="event-date-label">Date</span><input id="event-date" type="date" required></label>
-        <div class="event-row" id="event-time-wrap">
-          <label>Start time<input id="event-time" type="time"></label>
-          <label>Duration<select id="event-duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="90">1 hr 30 min</option><option value="120">2 hours</option></select></label>
-        </div>
-        <p id="event-return" class="muted" hidden></p>
-        <label>Notes (optional)<textarea id="event-notes" rows="2" maxlength="2000"></textarea></label>
-        <div id="event-repeat-wrap">
-          <label class="check"><input type="checkbox" id="event-repeat-on"> Repeat</label>
-          <div class="event-row" id="event-repeat-opts" hidden>
-            <label>Every<select id="event-repeat"><option value="weekly">Week</option><option value="monthly" selected>Month</option><option value="yearly">Year</option></select></label>
-            <label>Until (optional)<input id="event-until" type="date"></label>
-          </div>
-        </div>
-        <label id="event-scope-wrap" hidden>Apply changes to<select id="event-scope"><option value="one">This event only</option><option value="future">This and all future events</option></select></label>
-        <p id="event-message" class="muted" role="status"></p>
-        <div class="event-actions"><button type="button" class="button button-danger" id="event-delete" hidden>Delete</button><span class="spacer"></span><button type="button" class="button button-outline event-close">Cancel</button><button type="submit" class="button button-primary" id="event-save">Save</button></div>
-      </form>
-    </section>
-  </div>
 
   <script type="module" src="/js/dashboard.js"></script>
 </body>
