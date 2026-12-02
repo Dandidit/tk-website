@@ -87,4 +87,33 @@
       closeMobileMenu();
     }
   });
+
+  document.querySelectorAll('a[href$="login.html"]').forEach(link => {
+    link.addEventListener("click", async event => {
+      event.preventDefault();
+
+      if (link.dataset.authChecking === "true") return;
+      link.dataset.authChecking = "true";
+
+      const originalText = link.textContent;
+      link.textContent = "Checking...";
+      link.setAttribute("aria-busy", "true");
+
+      try {
+        const { getCurrentUser } = await import("/js/auth.js");
+        const user = await getCurrentUser();
+
+        if (user) {
+          const { redirectAfterLogin } = await import("/js/redirect.js");
+          await redirectAfterLogin();
+          return;
+        }
+      } catch (error) {
+        console.warn("Unable to check login session; opening login page.", error);
+      }
+
+      window.location.href = link.href;
+    });
+  });
+  
 })();
