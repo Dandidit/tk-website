@@ -235,7 +235,11 @@ async function openDocument(id, button) {
   const originalText = button.textContent;
   button.disabled = true;
   button.textContent = "Opening…";
+  // Open the tab synchronously, while the click still counts as a user gesture.
+  const win = window.open("", "_blank");
   try {
+    if (!win) throw new Error("Your browser blocked the document window. Allow pop-ups and try again.");
+    win.opener = null;
     const token = await getJWT();
     if (!token) throw new Error("Your session has expired. Please sign in again.");
     const response = await fetch(`/api/client?action=onboarding-file&id=${encodeURIComponent(id)}`, {
@@ -247,10 +251,10 @@ async function openDocument(id, button) {
     }
     const fileBlob = await response.blob();
     const fileUrl = URL.createObjectURL(fileBlob);
-    const opened = window.open(fileUrl, "_blank", "noopener,noreferrer");
-    if (!opened) statusMessage.textContent = "Your browser blocked the document window. Allow pop-ups and try again.";
+    win.location.href = fileUrl;
     setTimeout(() => URL.revokeObjectURL(fileUrl), 60_000);
   } catch (error) {
+    if (win && !win.closed) win.close();
     statusMessage.textContent = error.message || "Unable to open this document.";
     statusMessage.classList.add("error");
   } finally {

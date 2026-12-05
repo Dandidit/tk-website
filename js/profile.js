@@ -59,7 +59,11 @@ async function openFile(itemId, button) {
   const original = button.textContent;
   button.disabled = true;
   button.textContent = "Opening…";
+  // Open the tab synchronously, while the click still counts as a user gesture.
+  const win = window.open("", "_blank");
   try {
+    if (!win) throw new Error("Pop-up blocked. Allow pop-ups and try again.");
+    win.opener = null;
     const token = await getJWT();
     if (!token) throw new Error("Your session has expired. Please sign in again.");
     const response = await fetch(`/api/client?action=onboarding-file&userId=${encodeURIComponent(userId)}&itemId=${encodeURIComponent(itemId)}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -68,10 +72,10 @@ async function openFile(itemId, button) {
       throw new Error(result.error || "Unable to open this file.");
     }
     const url = URL.createObjectURL(await response.blob());
-    const opened = window.open(url, "_blank", "noopener,noreferrer");
-    if (!opened) message.textContent = "Pop-up blocked. Allow pop-ups and try again.";
+    win.location.href = url;
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) {
+    if (win && !win.closed) win.close();
     message.textContent = error.message || "Unable to open this file.";
     message.classList.add("error");
   } finally {

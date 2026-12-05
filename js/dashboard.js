@@ -248,8 +248,10 @@ $("#doc-prev").addEventListener("click",()=>{docs.page--;renderDocuments();});
 $("#doc-next").addEventListener("click",()=>{docs.page++;renderDocuments();});
 async function openStatement(id,button){
   const original=button.textContent;button.disabled=true;button.textContent="Opening…";
-  try{const token=await getJWT();if(!token)throw new Error("Your session has expired. Please sign in again.");const response=await fetch(`/api/client?action=onboarding-file&id=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${token}`}});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Unable to open this document.");}const url=URL.createObjectURL(await response.blob());if(!window.open(url,"_blank","noopener,noreferrer"))throw new Error("Pop-up blocked. Allow pop-ups and try again.");setTimeout(()=>URL.revokeObjectURL(url),60000);}
-  catch(e){alert(e.message);}finally{button.disabled=false;button.textContent=original;}
+  // Open the tab synchronously, while the click still counts as a user gesture; fill it in once the file is fetched.
+  const win=window.open("","_blank");
+  try{if(!win)throw new Error("Pop-up blocked. Allow pop-ups and try again.");win.opener=null;const token=await getJWT();if(!token)throw new Error("Your session has expired. Please sign in again.");const response=await fetch(`/api/client?action=onboarding-file&id=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${token}`}});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Unable to open this document.");}const url=URL.createObjectURL(await response.blob());win.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),60000);}
+  catch(e){if(win&&!win.closed)win.close();alert(e.message);}finally{button.disabled=false;button.textContent=original;}
 }
 async function uploadFile(file,extra){
   if(!MIME[fileExt(file.name)])throw new Error(`${file.name}: this file type is not allowed.`);
