@@ -24,3 +24,10 @@ export function deadlineList(items, today) {
 export function isNewClient({ completed, events, statements, reviews, filings, failed }) {
   return !failed && !completed && !events.length && !statements.length && !reviews.length && !filings.length;
 }
+
+// Which calendar items belong on a service page. Deadlines with no service are tax filings.
+export function serviceDeadlines(items, service) {
+  const serviceOf = i => i.type === "bookkeeping" ? "bookkeeping"
+    : i.type !== "deadline" ? "" : /payroll/i.test(i.ev?.service) ? "payroll" : /book/i.test(i.ev?.service) ? "bookkeeping" : "tax";
+  return items.filter(i => serviceOf(i) === service).map(i => ({ date: i.date, title: i.label, done: i.done }));
+}

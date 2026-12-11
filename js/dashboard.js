@@ -4,7 +4,7 @@ import { getJWT } from "./auth.js";
 import { initReviews } from "./dashboard-reviews.js";
 import { initQueries } from "./dashboard-queries.js";
 import { initWork } from "./dashboard-work.js";
-import { emptyState, isNewClient } from "./portal-render.js";
+import { emptyState, isNewClient, deadlineList, serviceDeadlines } from "./portal-render.js";
 import { ITEMS, ID_ORDER, SETTLED, status as itemStatus, stats as itemStats } from "./onboarding-model.js";
 
 const $ = selector => document.querySelector(selector);
@@ -35,6 +35,7 @@ $("#user-avatar").textContent = initials(user.name||user.email);
 $("#today-label").textContent = new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("#logout-button").addEventListener("click",logout);
 if(isAdmin){
+  document.body.classList.add("is-admin");
   $("#upload-form").closest(".card").hidden=true;
   const link=document.createElement("a");link.href="/admin.html";link.className="text-link";link.textContent="Admin Page";$(".sidebar-user")?.append(link);
   const navLink=document.createElement("a");navLink.href="/admin.html";navLink.className="nav-item admin-nav-link";navLink.textContent="Admin Page";$("#portal-nav")?.append(navLink);
@@ -55,6 +56,7 @@ $("#hero-upload").addEventListener("click",()=>switchView("docs"));
 
 function renderCore(){
   const company=state.onboarding?.onboarding?.co?.name;if(company)$("#sidebar-company").textContent=company;
+  const tin=state.onboarding?.onboarding?.co?.tin;if(tin)$("#tax-subheading").textContent=`TIN: ${tin}`;
   renderCalendar();renderPending();renderChecklist();renderTracker();renderLatestActivity();renderProfile();renderDocuments();renderUploadOptions();
 }
 async function loadCoreData(){
@@ -136,7 +138,15 @@ function renderPending(){
   $("#hero-next").textContent=entries.length?`Next: ${entries[0].title} · ${entries[0].detail}`:"Nothing is waiting on you. We’ll add requests here when we need something.";
   $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):emptyState({title:"Nothing to do right now",text:"When we need something from you — a document, an answer or an approval — it shows up here and we email you."});
   $$("#pending-list [data-todo]").forEach(b=>b.addEventListener("click",()=>{const a=entries[b.dataset.todo].action;if(a.view){switchView(a.view);if(a.eventId){$("#upload-event").value=a.eventId;applyEventPreset();}}else{state.selected=a.day;state.month=new Date(`${a.day}T00:00:00`);state.month.setDate(1);renderCalendar();}}));
-  renderNewClient();
+  renderNewClient();renderDeadlines();
+}
+function renderDeadlines(){
+  const today=ymd(new Date()),items=calendarItems();
+  $$("[data-deadlines]").forEach(el=>el.innerHTML=deadlineList(serviceDeadlines(items,el.dataset.deadlines),today));
+}
+function renderQueryNotice(){
+  const n=state.openQueries;
+  $$("[data-query-notice]").forEach(el=>{el.hidden=!n;el.querySelector("span").textContent=`${n} bank transaction${n===1?" needs":"s need"} your answer before we can finish your books.`;});
 }
 function renderNewClient(){
   const fresh=!isAdmin&&isNewClient({completed:!!state.onboarding?.completed,events:state.events,statements:state.statements,reviews:state.reviews,filings:state.filings,failed:!!state.loadFailed});
@@ -229,7 +239,7 @@ async function loadXero(){
 }
 function showXeroFigures(connected){$("#xero-figures").hidden=!connected;$("#xero-empty").hidden=connected;$("#xero-state").hidden=!connected;$("#gs-xero").hidden=connected;}
 function applyXero(data){
-    showXeroFigures(true);setXeroState("Synced from Xero");
+    showXeroFigures(true);setXeroState("Synced from Xero");if(data.organisation)$("#bk-subheading").textContent=`Xero file: ${data.organisation}`;
     const bankRows=data.bankSummaryRows?.length?data.bankSummaryRows:flattenReport(data.bankSummary),cash=cashFromRows(bankRows);
     $("#cash-balance").textContent=cash===null?"—":money(cash);$("#cash-caption").textContent=cash===null?"Balance not available in Xero report":`Xero · ${data.organisation||"Connected organisation"}`;
     $("#invoice-total").textContent=money(data.outstandingInvoices?.total);$("#invoice-caption").textContent=`${Number(data.outstandingInvoices?.count||0)} invoices · ${Number(data.outstandingInvoices?.overdueCount||0)} overdue`;
@@ -358,11 +368,11 @@ if(cachedCore){Object.assign(state,cachedCore);renderCore();}
 // An admin only has documents to review when viewing a particular client.
 if(isAdmin&&!clientId){
   $$('.nav-item[data-view="reviews"],.nav-item[data-view="transactions"]').forEach(b=>b.hidden=true);
-  $$("[data-work-root]").forEach(el=>el.innerHTML='<p class="muted">Open a client from the admin page to see their records, or edit them under Client work.</p>');
+  $$("[data-work-root]").forEach(el=>el.innerHTML='<section class="card"><p class="muted">Open a client from the admin page to see their records, or edit them under Client work.</p></section>');
 }else{
   initWork({userId:clientId||user.id,onFilings:filings=>{state.filings=filings;renderCalendar();renderPending();}});
   initReviews({clientId,readOnly:isAdmin,onChange:waiting=>{state.reviews=isAdmin?[]:waiting;renderPending();}});
-  initQueries({userId:user.id,clientId,readOnly:isAdmin,onChange:open=>{state.openQueries=isAdmin?0:open;renderPending();}});
+  initQueries({userId:user.id,clientId,readOnly:isAdmin,onChange:open=>{state.openQueries=isAdmin?0:open;renderQueryNotice();renderPending();}});
 }
 if(location.hash)switchView(location.hash.slice(1));
 await Promise.all([loadCoreData(),loadXero(),isAdmin?Promise.resolve():loadBankAccounts()]);

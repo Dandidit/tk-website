@@ -196,11 +196,36 @@
         <div class="doc-actions"><button class="button button-outline" id="ru-cancel" type="button">Cancel</button></div>
       </dialog>
     </section>
-    <section class="view" id="view-bookkeeping"><div class="page-heading"><div><h1>Bookkeeping</h1><p class="subheading">Monthly books, statements and reconciliations.</p></div></div><div id="work-bookkeeping" data-work-root><div class="sk sk-block"></div></div></section>
-    <section class="view" id="view-tax"><div class="page-heading"><div><h1>Tax</h1><p class="subheading">Tax computations, filings and deadlines.</p></div></div><div id="work-tax" data-work-root><div class="sk sk-block"></div></div></section>
-    <section class="view" id="view-payroll"><div class="page-heading"><div><h1>Payroll</h1><p class="subheading">Payslips and EPF, SOCSO, EIS &amp; PCB submissions.</p></div></div><div id="work-payroll" data-work-root><div class="sk sk-block"></div></div></section>
-    <section class="view" id="view-cosec"><div class="page-heading"><div><h1>Company Secretary</h1><p class="subheading">Resolutions, annual returns and statutory records.</p></div></div><p class="muted">Coming soon.</p></section>
-    <section class="view" id="view-esg"><div class="page-heading"><div><h1>ESG</h1><p class="subheading">Sustainability reporting support.</p></div></div><p class="muted">Coming soon.</p></section>
+    <section class="view" id="view-bookkeeping">
+      <div class="page-heading"><div><h1 class="service-title"><i class="nav-square square-bookkeeping" aria-hidden="true"></i>Bookkeeping</h1><p class="subheading" id="bk-subheading">Monthly books, statements and reconciliations.</p></div><button type="button" class="button button-primary" data-go="docs">Upload bank statements</button></div>
+      <div class="notice" data-query-notice hidden><span></span><button type="button" class="button button-outline" data-go="transactions">Answer now</button></div>
+      <div class="service-layout">
+        <div class="service-main"><div id="work-bookkeeping" class="service-main" data-work-root><div class="sk sk-block"></div></div></div>
+        <section class="card"><div class="card-heading"><h2>Deadlines</h2><button type="button" class="link-button" data-go="home">Calendar</button></div><div data-deadlines="bookkeeping"><div class="sk sk-row"></div></div></section>
+      </div>
+    </section>
+    <section class="view" id="view-tax">
+      <div class="page-heading"><div><h1 class="service-title"><i class="nav-square square-tax" aria-hidden="true"></i>Tax</h1><p class="subheading" id="tax-subheading">Tax computations, filings and deadlines.</p></div></div>
+      <div class="service-layout">
+        <div class="service-main"><div id="work-tax" class="service-main" data-work-root><div class="sk sk-block"></div></div></div>
+        <section class="card"><div class="card-heading"><h2>Deadlines</h2><button type="button" class="link-button" data-go="home">Calendar</button></div><div data-deadlines="tax"><div class="sk sk-row"></div></div></section>
+      </div>
+    </section>
+    <section class="view" id="view-payroll">
+      <div class="page-heading"><div><h1 class="service-title"><i class="nav-square square-payroll" aria-hidden="true"></i>Payroll</h1><p class="subheading">Payslips and EPF, SOCSO, EIS &amp; PCB submissions.</p></div></div>
+      <div class="service-layout">
+        <div class="service-main"><div id="work-payroll" class="service-main" data-work-root><div class="sk sk-block"></div></div></div>
+        <section class="card"><div class="card-heading"><h2>Deadlines</h2><button type="button" class="link-button" data-go="home">Calendar</button></div><div data-deadlines="payroll"><div class="sk sk-row"></div></div></section>
+      </div>
+    </section>
+    <section class="view" id="view-esg">
+      <div class="page-heading"><div><h1 class="service-title"><i class="nav-square square-esg" aria-hidden="true"></i>ESG</h1><p class="subheading">Sustainability reporting, run with our ESG partner. Nothing to upload to TeraKira.</p></div></div>
+      <section class="card"><div class="empty-state"><strong>ESG partner not linked</strong><p>Link your ESG partner account to see your report status and figures here.</p></div></section>
+    </section>
+    <section class="view" id="view-cosec">
+      <div class="page-heading"><div><h1 class="service-title"><i class="nav-square square-cosec" aria-hidden="true"></i>Company Secretary</h1><p class="subheading">Resolutions, annual returns and statutory records.</p></div></div>
+      <section class="card"><div class="empty-state"><strong>Coming soon</strong><p>Company secretary services are not in the portal yet.</p></div></section>
+    </section>
   </main>
 
 

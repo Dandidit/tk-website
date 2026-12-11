@@ -424,3 +424,16 @@ h2, h3 { font-weight: 700; }
 .figure-row .figure { min-width: 180px; padding: 0; border: 0; }
 .section-error { margin: 0 0 12px; color: var(--portal-negative); font-size: 13px; }
 .calendar-card .week-list { margin-top: 14px; }
+
+/* Service pages */
+.service-title { display: flex; align-items: center; gap: 10px; }
+.service-title .nav-square { display: block; width: 12px; height: 12px; margin: 0; }
+.service-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); align-items: start; gap: 16px; }
+.service-main { display: grid; gap: 16px; min-width: 0; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 14px 18px; border: 1px solid #E9D2A6; border-radius: 12px; background: #FFF8EA; font-weight: 600; }
+.state-dot { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.state-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.cell-note { display: block; margin-top: 2px; color: var(--portal-muted); font-size: 12px; }
+.file-link { display: block; min-height: 32px; padding: 0; border: 0; background: none; color: var(--portal-brand); font-weight: 700; font-size: 13px; text-align: inherit; overflow-wrap: anywhere; }
+@media (max-width: 1180px) { .service-layout { grid-template-columns: 1fr; } }
+.is-admin [data-go="docs"] { display: none; }

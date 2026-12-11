@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { emptyState, dataTable, deadlineList, isNewClient } from "../js/portal-render.js";
+import { emptyState, dataTable, deadlineList, isNewClient, serviceDeadlines } from "../js/portal-render.js";
 
 test("emptyState escapes its text", () => {
   const html = emptyState({ title: "<b>", text: "x" });
@@ -44,4 +44,14 @@ test("isNewClient is true only when there is truly nothing yet", () => {
 
 test("isNewClient is false when data failed to load, so an outage does not look like a new account", () => {
   assert.equal(isNewClient({ completed: false, events: [], statements: [], reviews: [], filings: [], failed: true }), false);
+});
+
+test("serviceDeadlines sorts calendar items into their service", () => {
+  const item = (type, label, service) => ({ date: "2026-12-20", type, label, ev: { service }, done: false });
+  const items = [item("bookkeeping", "books"), item("deadline", "filing"), item("deadline", "epf", "Payroll"), item("deadline", "sst", "Tax"), item("appointment", "call"), { ...item("bookkeeping", "report"), report: true }];
+  const names = s => serviceDeadlines(items, s).map(d => d.title);
+  assert.deepEqual(names("bookkeeping"), ["books", "report"]);
+  assert.deepEqual(names("tax"), ["filing", "sst"]);
+  assert.deepEqual(names("payroll"), ["epf"]);
+  assert.deepEqual(names("esg"), []);
 });
