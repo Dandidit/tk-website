@@ -163,3 +163,8 @@ footer { padding: 18px 4px; color: var(--muted); font-size: 12px; text-align: ce
 .dc-note { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .dc-note.error { color: #B91C1C; }
 [hidden] { display: none !important; }
+
+/* Pagination bar under tables */
+.table-pager { margin: 16px 0 0; }
+.table-pager > span:last-child { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.table-pager label { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; }

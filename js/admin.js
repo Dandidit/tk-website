@@ -57,6 +57,7 @@ function parseStatus(statement) {
 }
 
 let deadlines = [];
+let dlPage = 0;
 const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
 const addDaysISO = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const fmtDay = iso => new Date(`${iso}T00:00:00`).toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -82,7 +83,15 @@ function renderDeadlines() {
     if (show === "done" && !d.done_at) return false;
     return !q || `${d.title} ${d.user_name || ""} ${d.user_email || ""}`.toLowerCase().includes(q);
   });
-  document.getElementById("dl-body").innerHTML = rows.length ? rows.map(d => {
+  const size = Number(document.getElementById("dl-size").value), pages = Math.max(1, Math.ceil(rows.length / size));
+  dlPage = Math.min(dlPage, pages - 1);
+  const shown = rows.slice(dlPage * size, dlPage * size + size);
+  document.getElementById("dl-page").textContent = rows.length
+    ? `${dlPage * size + 1}–${dlPage * size + shown.length} of ${rows.length} · Page ${dlPage + 1} of ${pages}`
+    : "0 results";
+  document.getElementById("dl-prev").disabled = dlPage === 0;
+  document.getElementById("dl-next").disabled = dlPage >= pages - 1;
+  document.getElementById("dl-body").innerHTML = shown.length ? shown.map(d => {
     const status = d.done_at ? "Done" : d.event_date < t ? "Overdue" : "Upcoming";
     return `<tr><td>${escapeHtml(fmtDay(d.event_date))}</td><td><strong>${escapeHtml(d.title)}</strong></td><td>${escapeHtml(d.user_name || d.user_email || "")}</td><td>${escapeHtml(d.service || "")}</td><td>${status}</td><td><button class="button button-quiet" type="button" data-done="${escapeHtml(d.id)}" data-state="${d.done_at ? "0" : "1"}">${d.done_at ? "Undo" : "Mark done"}</button></td><td><button class="button button-quiet" type="button" data-del="${escapeHtml(d.id)}" ${d.series_id ? `data-series="1"` : ""}>Delete</button></td></tr>`;
   }).join("") : '<tr><td colspan="7">No deadlines match these filters.</td></tr>';
@@ -103,7 +112,9 @@ async function initDeadlines() {
   const opts = clients.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name || c.email)}</option>`).join("");
   document.getElementById("dl-client").innerHTML = '<option value="">All clients</option>' + opts;
   document.getElementById("dl-f-client").innerHTML = opts;
-  ["dl-search", "dl-client", "dl-service", "dl-show"].forEach(id => document.getElementById(id).addEventListener("input", renderDeadlines));
+  ["dl-search", "dl-client", "dl-service", "dl-show", "dl-size"].forEach(id => document.getElementById(id).addEventListener("input", () => { dlPage = 0; renderDeadlines(); }));
+  document.getElementById("dl-prev").addEventListener("click", () => { dlPage--; renderDeadlines(); });
+  document.getElementById("dl-next").addEventListener("click", () => { dlPage++; renderDeadlines(); });
   document.getElementById("dl-body").addEventListener("click", async e => {
     const done = e.target.closest("[data-done]"), del = e.target.closest("[data-del]");
     try {

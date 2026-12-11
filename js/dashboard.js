@@ -42,10 +42,13 @@ function switchView(view){
   $$(".view").forEach(s=>s.classList.toggle("active",s.id===`view-${view}`));
 }
 $$(".nav-item").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.view)));
+$("#hero-upload").addEventListener("click",()=>switchView("docs"));
+function hideLoader(){const el=$("#page-loader");if(!el||el.classList.contains("done"))return;el.classList.add("done");setTimeout(()=>el.remove(),300);}
 
 function renderCore(){
   const company=state.onboarding?.onboarding?.co?.name;if(company)$("#sidebar-company").textContent=company;
-  renderCalendar();renderPending();renderChecklist();renderLatestActivity();renderProfile();renderDocuments();renderUploadOptions();
+  renderCalendar();renderPending();renderChecklist();renderTracker();renderLatestActivity();renderProfile();renderDocuments();renderUploadOptions();
+  hideLoader();
 }
 async function loadCoreData(){
   const results = await Promise.allSettled([
@@ -84,7 +87,7 @@ function renderCalendar(){
   for(let i=0;i<first;i++)html+='<div class="day empty"></div>';
   for(let day=1;day<=days;day++){
     const key=ymd(new Date(y,m,day)),its=byDay.get(key)||[];
-    html+=`<div class="day${key===todayKey?" today":""}${key===state.selected?" selected":""}" data-day="${key}"><span class="day-num">${day}</span>${its.slice(0,2).map(i=>`<span class="day-task${i.done?" done":isOver(i)?" overdue":""}" style="--tc:${TYPE_COLOR[i.type]||"var(--portal-muted)"}" title="${escapeHtml(i.label)}">${itemMark(i)}${escapeHtml(i.label)}</span>`).join("")}${its.length>2?`<span class="day-more">+${its.length-2} more</span>`:""}</div>`;
+    html+=`<button type="button" class="day${key===todayKey?" today":""}${key===state.selected?" selected":""}${its.length?" has-items":""}" data-day="${key}" aria-pressed="${key===state.selected}" aria-label="${escapeHtml(dayLabel(key))}${its.length?`, ${its.length} item${its.length>1?"s":""}`:""}"><span class="day-num" aria-hidden="true">${day}</span>${its.slice(0,2).map(i=>`<span class="day-task${i.done?" done":isOver(i)?" overdue":""}" style="--tc:${TYPE_COLOR[i.type]||"var(--portal-muted)"}" title="${escapeHtml(i.label)}">${itemMark(i)}${escapeHtml(i.label)}</span>`).join("")}${its.length>2?`<span class="day-more">+${its.length-2} more</span>`:""}</button>`;
   }
   $("#calendar-grid").innerHTML=html;
   $$("#calendar-grid [data-day]").forEach(el=>el.addEventListener("click",()=>{state.selected=state.selected===el.dataset.day?null:el.dataset.day;renderCalendar();}));
@@ -115,13 +118,29 @@ function renderPending(){
   const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs",eventId:i.ev.id}:{text:"View",day:i.date}}));
   const pending=getOnboardingTasks().slice(0,3).map(t=>({...t,action:{text:"Open",href:"/onboarding.html"}}));
   const entries=[...pending,...upcoming].slice(0,5);$("#pending-count").textContent=entries.length;
+  $("#hero-title").textContent=entries.length?`${entries.length} ${entries.length===1?"thing needs":"things need"} your attention`:"You’re all caught up";
+  $("#hero-next").textContent=entries.length?`Next: ${entries[0].title} · ${entries[0].detail}`:"Nothing is waiting on you. We’ll add requests here when we need something.";
   $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):'<p class="muted">You’re all caught up. No pending tasks or upcoming appointments.</p>';
   $$("#pending-list [data-todo]").forEach(b=>b.addEventListener("click",()=>{const a=entries[b.dataset.todo].action;if(a.view){switchView(a.view);if(a.eventId){$("#upload-event").value=a.eventId;applyEventPreset();}}else{state.selected=a.day;state.month=new Date(`${a.day}T00:00:00`);state.month.setDate(1);renderCalendar();}}));
 }
 function renderChecklist(){
   const S=getOnboardingState(),{done,total}=S?itemStats(S):{done:0,total:ID_ORDER.length};
-  $("#checklist-count").textContent=S?`${done} / ${total}`:"Not started";
-  $("#checklist-summary").innerHTML=S?`<div class="checkline ${done===total?"done":""}">${done} of ${total} checklist items settled</div><div class="checkline ${state.onboarding?.completed?"done":""}">${state.onboarding?.completed?"Onboarding completed":"Onboarding in progress"}</div>`:'<p class="muted">Your onboarding checklist has not been started.</p>';
+  $("#checklist-count").textContent=S?`${done}/${total}`:"0";
+  $("#onboarding-ring").style.setProperty("--pct",S&&total?Math.round(done/total*100):0);
+  $("#checklist-summary").innerHTML=S?`<span class="muted">${done} of ${total} items settled · ${state.onboarding?.completed?"completed":"in progress"}</span>`:'<span class="muted">Not started yet</span>';
+}
+function renderTracker(){
+  const y=new Date().getFullYear(),todayKey=ymd(new Date()),thisMonth=new Date().getMonth();
+  $("#tracker-year").textContent=y;
+  const books=state.events.filter(e=>e.type==="bookkeeping"&&e.period&&e.status!=="cancelled");
+  const LABEL={done:"Submitted",due:"Due",overdue:"Overdue",none:"No request",later:"Not yet due"};
+  $("#bookkeeping-tracker").innerHTML=Array.from({length:12},(_,m)=>{
+    const key=`${y}-${String(m+1).padStart(2,"0")}`,evs=books.filter(e=>String(e.period).slice(0,7)===key);
+    const st=!evs.length?(m>thisMonth?"later":"none"):evs.every(e=>e.submitted_at)?"done":evs.some(e=>!e.submitted_at&&String(e.event_date).slice(0,10)<todayKey)?"overdue":"due";
+    const name=new Date(y,m,1).toLocaleDateString("en-MY",{month:"short"}),open=evs.find(e=>!e.submitted_at);
+    const detail=open?` · due ${dayLabel(open.event_date)}`:"";
+    return `<li class="tracker-month${m===thisMonth?" current":""}" title="${escapeHtml(`${name} ${y}: ${LABEL[st]}${detail}`)}"><span>${escapeHtml(name)}</span><i class="tk-dot ${st==="later"?"none":st}" aria-hidden="true"></i><span class="sr-only">${escapeHtml(`${LABEL[st]}${detail}`)}</span></li>`;
+  }).join("");
 }
 function renderLatestActivity(){
   const latest=[...state.statements].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0];
@@ -130,6 +149,7 @@ function renderLatestActivity(){
   $("#latest-activity").innerHTML=rows.length?rows.map(x=>`<div class="activity-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div></div>`).join(""):'<p class="muted">Your latest updates will appear here.</p>';
 }
 function renderProfile(){
+  if(clientId)$("#edit-profile-link").href=`/profile.html?userId=${encodeURIComponent(clientId)}`;
   const co=state.onboarding?.onboarding?.co||{},fields=[["Full name",user.name],["Email",user.email],["Phone",co.phone],["Company name",co.name],["Entity type",co.entity],["SSM registration no.",co.ssm],["Tax ID (TIN)",co.tin],["Registered address",co.addr],["Contact person",co.contact],["Business email",co.email],["Financial year end",co.fye]];
   $("#profile-details").innerHTML=fields.map(([k,v])=>`<div class="profile-field"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v||"Not provided")}</strong></div>`).join("");
 }
@@ -150,22 +170,38 @@ function cashFromRows(rows){
   const amounts=accountRows.map(r=>numeric(r.at(-1))).filter(v=>v!==null);
   return amounts.length?amounts.reduce((a,b)=>a+b,0):null;
 }
+const plAmount=new Intl.NumberFormat("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+const plCell=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":plAmount.format(Number(v));
+// Large figure with raised currency and cents, e.g. RM 8,750.09
+function bigAmount(v){const n=Number(v)||0,[whole,cents]=plAmount.format(Math.abs(n)).split(".");return `<span class="big-amount${n<0?" neg":""}">${n<0?"−":""}<sup>RM</sup>${whole}<sup>.${cents}</sup></span>`;}
+const plMoney=v=>v===null||v===undefined?"—":money(v);
 function renderProfit(data){
-  const months=(data.profitAndLossMonths||[]).filter(m=>m.netProfit!==null).slice(-6).reverse();
+  const months=(data.profitAndLossMonths||[]).filter(m=>m.netProfit!==null).slice(-6);
   if(!months.length){$("#profit-chart").innerHTML='<div class="chart-empty">Profit &amp; Loss data is not available from Xero yet.</div>';return;}
-  const cell=v=>v===null||v===undefined?"—":money(v);
-  $("#profit-chart").innerHTML=`<div class="table-wrap"><table class="pl-table"><thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Profit</th></tr></thead><tbody>${months.map(m=>`<tr><td>${escapeHtml(m.label)}</td><td>${cell(m.income)}</td><td>${cell(m.expenses)}</td><td class="${m.netProfit<0?"neg":""}">${money(m.netProfit)}</td></tr>`).join("")}</tbody></table></div>`;
+  const sum=k=>months.reduce((a,m)=>a+(Number(m[k])||0),0),st=data.profitAndLoss;
+  // Headline figures come from the period statement when it is there, so they match the lines below it.
+  const stNet=st?.rows?.filter(r=>r.type==="summary"&&/net (profit|income|loss)/i.test(r.name)).at(-1)?.amount;
+  const stIncome=st?.rows?.find(r=>r.type==="section"&&/income|revenue|sales/i.test(r.title))?.total;
+  const useSt=Number.isFinite(stNet)&&Number.isFinite(stIncome);
+  const net=useSt?stNet:sum("netProfit"),income=useSt?stIncome:sum("income"),expenses=income-net;
+  const from=st?.fromDate||months[0].fromDate,to=st?.toDate||months.at(-1).toDate;
+  $("#pl-period").textContent=from&&to?`${dayLabel(from)} – ${dayLabel(to)}`:"Last six months";
+  const head=`<div class="pl-head"><div>${bigAmount(net)}<small>Net profit</small></div><div class="pl-stats"><div><strong>${escapeHtml(plMoney(income))}</strong><small>Income</small></div><div><strong>${escapeHtml(plMoney(expenses))}</strong><small>Expenses</small></div></div></div>`;
+  const rows=st?.rows||[],lastSummary=rows.map(r=>r.type).lastIndexOf("summary");
+  const statement=rows.length?`<div class="pl-statement">${rows.map((r,i)=>r.type==="section"
+    ?`<details class="pl-section" open><summary><span>${escapeHtml(r.title)}</span><strong class="${r.total<0?"neg":""}">${escapeHtml(plMoney(r.total))}</strong></summary>${r.lines.map(l=>`<div class="pl-line"><span>${escapeHtml(l.name)}</span><span class="${l.amount<0?"neg":""}">${escapeHtml(plMoney(l.amount))}</span></div>`).join("")}</details>`
+    :`<div class="pl-summary${i===lastSummary?" net":""}"><span>${escapeHtml(r.name)}</span><strong class="${r.amount<0?"neg":""}">${escapeHtml(plMoney(r.amount))}</strong></div>`).join("")}</div>`:"";
+  const table=`<div class="table-wrap"><table class="pl-table"><thead><tr><th>Month</th><th>Income (RM)</th><th>Expenses (RM)</th><th>Profit (RM)</th></tr></thead><tbody>${[...months].reverse().map(m=>`<tr><td>${escapeHtml(m.label)}</td><td>${plCell(m.income)}</td><td>${plCell(m.expenses)}</td><td class="${m.netProfit<0?"neg":""}">${plCell(m.netProfit)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#profit-chart").innerHTML=head+statement+`<details class="pl-section pl-months"${statement?"":" open"}><summary><span>By month</span></summary>${table}</details>`;
 }
 function setXeroState(text,error=false){const el=$("#xero-state");el.innerHTML=`<i></i>${escapeHtml(text)}`;el.classList.toggle("error",error);}
 async function loadXero(){
   if(user.role==="admin"){
     setXeroState("Admin account",true);$("#cash-caption").textContent="Open a client account to view its financial data.";$("#invoice-caption").textContent="This admin account has no client organisation mapping.";$("#profit-chart").innerHTML='<div class="chart-empty">Open a client account to view its Xero financial data.</div>';$("#profile-xero-name").textContent="Managed by TeraKira";$("#profile-xero-caption").textContent="Organisation connections are managed in the admin portal.";return;
   }
-  // const cachedXero=cacheGet("xero");if(cachedXero){try{applyXero(cachedXero);}catch{}}
   try{
     const data=await apiFetch("/api/xero?action=dashboard");cacheSet("xero",data);applyXero(data);
   }catch(error){
-    if(cachedXero)return;
     showXeroError(error);
   }
 }

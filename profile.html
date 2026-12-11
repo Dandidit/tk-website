@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
   <title>Client Profile | TeraKira</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/variables.css">
   <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="/css/profile.css">
@@ -11,34 +14,34 @@
 </head>
 <body>
   <main class="profile-page">
+    <div class="topbar">
+      <a class="page-logo" href="/dashboard.html" aria-label="TeraKira dashboard"><img src="/assets/logo.png" alt=""><span>TeraKira</span></a>
+      <button id="logout-button" class="button" type="button">Log out</button>
+    </div>
     <header class="profile-header">
       <div>
-        <a class="page-logo" href="/dashboard.html" aria-label="TeraKira dashboard"><img src="/assets/logo.png" alt=""><span>TeraKira</span></a>
-        <a class="back-link" href="/admin.html">← Back to admin</a>
-        <p class="eyebrow">CLIENT PROFILE</p>
-        <h1 id="client-name">Loading profile…</h1>
-        <p id="client-email" class="muted"></p>
+        <h1 id="page-title">Loading profile…</h1>
+        <p id="page-subtitle" class="muted"></p>
       </div>
-      <button id="logout-button" class="button button-quiet" type="button">Log out</button>
+      <nav class="header-actions" aria-label="Profile actions">
+        <a class="button back-link" href="/dashboard.html">← Back to dashboard</a>
+        <a class="button" id="view-as-client" hidden>View as client</a>
+      </nav>
     </header>
     <p id="profile-message" class="message" role="status"></p>
     <div id="profile-skeleton" aria-hidden="true"><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section></div>
     <div id="profile-content" hidden>
-      <section class="profile-card">
-        <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Onboarding status</h2></div><span id="completion-badge" class="status-badge"></span></div>
-        <div class="overview-grid">
-          <div><span class="field-label">Last updated</span><strong id="updated-at">—</strong></div>
-          <div><span class="field-label">Current step</span><strong id="current-step">—</strong></div>
-          <div><span class="field-label">Skipped onboarding</span><strong id="skipped">—</strong></div>
-        </div>
-      </section>
-      <section class="profile-card"><p class="eyebrow">BUSINESS</p><h2>Company details</h2><div id="company-grid" class="detail-grid"></div></section>
-      <section class="profile-card" id="bank-card" hidden><p class="eyebrow">BUSINESS</p><h2>Bank accounts</h2><p class="muted">Used to label bank statements you upload in Documents.</p><div id="bank-list"></div>
-        <form id="bank-form" class="detail-grid"><label class="detail"><span class="field-label">Name</span><input id="bank-nickname" required maxlength="60" placeholder="Current account"></label><label class="detail"><span class="field-label">Bank</span><input id="bank-name" maxlength="60" placeholder="Maybank"></label><label class="detail"><span class="field-label">Last 4 digits</span><input id="bank-last4" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="1234"></label><div class="detail"><button class="button button-primary" type="submit">Add account</button> <span id="bank-message" class="muted"></span></div></form></section>
-      <section class="profile-card"><p class="eyebrow">BUSINESS</p><h2>Business answers</h2><div id="answers-grid" class="detail-grid"></div></section>
-      <section class="profile-card"><p class="eyebrow">OWNERSHIP</p><h2>Directors and shareholders</h2><div id="owners-list"></div></section>
-      <section class="profile-card"><div class="section-heading"><div><p class="eyebrow">CHECKLIST</p><h2>Onboarding items</h2></div><span id="item-count" class="muted"></span></div><div id="items-list" class="items-list"></div></section>
-      <section class="profile-card"><p class="eyebrow">GETTING STARTED</p><h2>Preferences and signature</h2><div id="start-grid" class="detail-grid"></div></section>
+      <div id="sections"></div>
+
+      <details class="profile-card" id="onboarding-card">
+        <summary><h2>Onboarding answers and files</h2><span id="completion-badge" class="status-badge"></span></summary>
+        <h3>Answers</h3>
+        <div id="answers-grid" class="detail-grid"></div>
+        <h3>Preferences and signature</h3>
+        <div id="start-grid" class="detail-grid"></div>
+        <h3>Checklist <span id="item-count" class="muted"></span></h3>
+        <div id="items-list"></div>
+      </details>
     </div>
   </main>
   <script type="module" src="/js/profile.js"></script>

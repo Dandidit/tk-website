@@ -327,6 +327,26 @@ function extractReport(report) {
   return rows;
 }
 
+// Keep Xero's P&L structure (sections, line items, totals) for the statement view.
+// Titled sections become { type: "section" }; untitled ones hold summary lines
+// such as Gross Profit and Net Profit.
+function parseStatement(report) {
+  const num = v => { const n = Number(String(v ?? "").replace(/,/g, "")); return v !== "" && v != null && Number.isFinite(n) ? n : null; };
+  const out = [];
+  for (const section of report?.Reports?.[0]?.Rows || []) {
+    if (section.RowType !== "Section") continue;
+    const rows = section.Rows || [];
+    const lines = rows.filter(r => r.RowType === "Row").map(r => ({ name: String(r.Cells?.[0]?.Value ?? ""), amount: num(r.Cells?.[1]?.Value) }));
+    const summary = rows.find(r => r.RowType === "SummaryRow");
+    if (section.Title) {
+      out.push({ type: "section", title: section.Title.replace(/^less\s+/i, ""), lines, total: summary ? num(summary.Cells?.[1]?.Value) : lines.reduce((a, l) => a + (l.amount || 0), 0) });
+    } else {
+      for (const l of lines) out.push({ type: "summary", name: l.name, amount: l.amount });
+    }
+  }
+  return out;
+}
+
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function ymd(date) {
@@ -427,9 +447,12 @@ async function clientDashboard(req, res) {
     // summary and invoices afterwards so total in-flight calls never exceed
     // Xero's limit.
     const calendarMonths = await fetchCalendarMonthNetProfit(tenantGet, 6, 4);
-    const [bankData, invoiceData] = await Promise.all([
+    const period = { fromDate: calendarMonths[0].fromDate, toDate: calendarMonths.at(-1).toDate };
+    const [bankData, invoiceData, statementData] = await Promise.all([
       tenantGet(`/Reports/BankSummary?${new URLSearchParams({ fromDate: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10), toDate: new Date().toISOString().slice(0, 10) })}`),
-      tenantGet(`/Invoices?${new URLSearchParams({ where: 'Type=="ACCREC"&&Status=="AUTHORISED"' })}`)
+      tenantGet(`/Invoices?${new URLSearchParams({ where: 'Type=="ACCREC"&&Status=="AUTHORISED"' })}`),
+      // One extra report for the whole six-month period, with line items, for the statement view.
+      tenantGet(`/Reports/ProfitAndLoss?${new URLSearchParams(period)}`).catch(() => null)
     ]);
 
     const today = new Date().toISOString().slice(0, 10);
@@ -440,6 +463,7 @@ async function clientDashboard(req, res) {
       // already in chronological (oldest -> newest) order — this is what the
       // P&L chart should render directly.
       profitAndLossMonths: calendarMonths,
+      profitAndLoss: statementData ? { ...period, rows: parseStatement(statementData) } : null,
       bankSummary: bankData.Reports?.[0] || null,
       bankSummaryRows: extractReport(bankData),
       outstandingInvoices: {
