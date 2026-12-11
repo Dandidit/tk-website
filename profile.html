@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/profile.css">
   <link rel="stylesheet" href="/css/skeleton.css">
 </head>
-<body>
+<body class="profile-body">
   <main class="profile-page">
     <div class="topbar">
       <a class="page-logo" href="/dashboard.html" aria-label="TeraKira dashboard"><img src="/assets/logo.png" alt=""><span>TeraKira</span></a>
@@ -28,22 +28,8 @@
         <a class="button" id="view-as-client" hidden>View as client</a>
       </nav>
     </header>
-    <p id="profile-message" class="message" role="status"></p>
-    <div id="profile-skeleton" aria-hidden="true"><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section></div>
-    <div id="profile-content" hidden>
-      <div id="sections"></div>
-
-      <details class="profile-card" id="onboarding-card">
-        <summary><h2>Onboarding answers and files</h2><span id="completion-badge" class="status-badge"></span></summary>
-        <h3>Answers</h3>
-        <div id="answers-grid" class="detail-grid"></div>
-        <h3>Preferences and signature</h3>
-        <div id="start-grid" class="detail-grid"></div>
-        <h3>Checklist <span id="item-count" class="muted"></span></h3>
-        <div id="items-list"></div>
-      </details>
-    </div>
+    <div id="profile-root" class="profile-root"></div>
   </main>
-  <script type="module" src="/js/profile.js"></script>
+  <script type="module" src="/js/profile-page.js"></script>
 </body>
 </html>

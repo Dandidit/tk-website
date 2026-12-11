@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/css/variables.css">
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/skeleton.css">
+  <link rel="stylesheet" href="/css/profile.css">
 </head>
 <body class="client-portal">
   <aside class="sidebar">
@@ -114,22 +115,8 @@
     </section>
 
     <section class="view" id="view-profile">
-      <div class="page-heading"><div><h1>Profile</h1><p class="subheading">Your personal and company information.</p></div></div>
-      <div class="grid grid-two profile-layout">
-        <section class="card">
-          <div class="card-heading"><h2>Personal &amp; company details</h2><span class="status-pill">From onboarding</span></div>
-          <div id="profile-details" class="profile-details"><div class="sk sk-row"></div><div class="sk sk-row w60"></div><div class="sk sk-row"></div></div>
-          <a class="button button-outline" id="edit-profile-link" href="/profile.html">View and edit full profile</a>
-        </section>
-        <div class="profile-side">
-          <section class="card">
-            <div class="card-heading"><h2>Xero connection</h2></div>
-            <div class="connection-panel"><span class="connection-indicator" id="profile-xero-indicator"></span><div><strong id="profile-xero-name">Checking connection…</strong><small id="profile-xero-caption" class="muted">Financial information is supplied by Xero.</small></div></div>
-            <p class="card-note">Your Xero organisation connection is managed securely by TeraKira.</p>
-          </section>
-          <section class="card"><div class="card-heading"><h2>Account security</h2></div><p class="muted">Your account is protected by TeraKira sign-in.</p><a class="button button-outline" href="/login.html">Sign-in page</a></section>
-        </div>
-      </div>
+      <div class="page-heading"><div><h1>Profile &amp; company</h1><p class="subheading">Your company details and your own login details. Keep them up to date — we use them for your filings.</p></div></div>
+      <div id="portal-profile" class="profile-root"></div>
     </section>
 
     <section class="view" id="view-reviews">
@@ -161,7 +148,7 @@
           <div class="doc-grid">
             <label class="doc-field">Service<select id="upload-service"><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
             <label class="doc-field">Document type<select id="upload-type"></select></label>
-            <label class="doc-field" id="upload-bank-wrap">Bank account (required)<select id="upload-bank"></select><small>Missing one? Add it in <a href="/profile.html">Profile &amp; company</a>.</small></label>
+            <label class="doc-field" id="upload-bank-wrap">Bank account (required)<select id="upload-bank"></select><small>Missing one? Add it in <a href="#profile" data-go="profile">Profile &amp; company</a>.</small></label>
           </div>
           <fieldset class="doc-cover"><legend>This file is for</legend>
             <label><input type="radio" name="cover" value="date" checked> One date <input id="upload-date" type="date" aria-label="Document date"></label>

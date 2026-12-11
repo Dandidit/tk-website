@@ -1,16 +1,24 @@
-import { getAppUser, logout } from "./auth-guard.js";
+// The profile form. Used inside the client portal and on profile.html (admin).
 import { getJWT } from "./auth.js";
 import { apiFetch } from "./api.js";
 
-const currentUser = await getAppUser();
-if (!currentUser) throw new Error("Authentication required");
+// Set by initProfile.
+let userId, profileUrl, root, message, sections, onProfile, onSaved;
 
-document.getElementById("logout-button").addEventListener("click", logout);
-const message = document.getElementById("profile-message");
-const sections = document.getElementById("sections");
-const requestedUserId = new URLSearchParams(location.search).get("userId");
-const userId = requestedUserId || currentUser.id;
-const profileUrl = `/api/account?action=profile&userId=${encodeURIComponent(userId)}`;
+const TEMPLATE = `<p id="profile-message" class="message" role="status"></p>
+<div id="profile-skeleton" aria-hidden="true"><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section></div>
+<div id="profile-content" hidden>
+  <div id="sections"></div>
+  <details class="profile-card" id="onboarding-card">
+    <summary><h2>Onboarding answers and files</h2><span id="completion-badge" class="status-badge"></span></summary>
+    <h3>Answers</h3>
+    <div id="answers-grid" class="detail-grid"></div>
+    <h3>Preferences and signature</h3>
+    <div id="start-grid" class="detail-grid"></div>
+    <h3>Checklist <span id="item-count" class="muted"></span></h3>
+    <div id="items-list"></div>
+  </details>
+</div>`;
 
 const ENTITY_TYPES = ["Sole proprietorship", "Partnership", "Sdn Bhd", "LLP"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -193,21 +201,6 @@ function updateShares() {
   el.textContent = `Shares total ${rounded}%${rounded === 100 ? "" : " (should be 100%)"}`;
 }
 
-function renderHeader() {
-  const { isAdmin, isSelf } = profile.viewer;
-  const managing = isAdmin && !isSelf;
-  document.getElementById("page-title").textContent = managing ? (profile.company.legalName || profile.user.name || "Unnamed client") : "Profile & company";
-  document.getElementById("page-subtitle").textContent = managing
-    ? `${profile.user.name} · ${profile.user.email}. The client sees and can edit the same company details.`
-    : "Your company details and your own login details. Keep them up to date, we use them for your filings.";
-  const back = document.querySelector(".back-link");
-  back.href = isAdmin ? "/admin.html" : "/dashboard.html";
-  back.textContent = isAdmin ? "← Back to admin" : "← Back to dashboard";
-  const viewAs = document.getElementById("view-as-client");
-  viewAs.hidden = !managing;
-  viewAs.href = `/dashboard.html?client=${encodeURIComponent(userId)}`;
-}
-
 // ---- Saving ----
 function readRows(form) {
   return [...form.querySelectorAll("[data-row]")].map(row => {
@@ -238,49 +231,52 @@ async function saveXero(tenantId) {
   }
 }
 
-sections.addEventListener("submit", async event => {
-  event.preventDefault();
-  const form = event.target;
-  const section = form.dataset.section;
-  const button = form.querySelector('[type="submit"]');
-  const status = form.querySelector(".save-message");
-  button.disabled = true;
-  status.className = "save-message muted";
-  status.textContent = "Saving…";
-  try {
-    const data = readForm(section, form);
-    if (section === "services" && form.elements.tenantId) await saveXero(form.elements.tenantId.value);
-    profile = await apiFetch(profileUrl, { method: "PUT", body: JSON.stringify({ section, data }) });
-    // Redraw only this card and the history, so unsaved typing elsewhere is kept.
-    replaceCard(section);
-    replaceCard("history");
-    renderHeader();
-    const saved = sections.querySelector(`[data-card="${section}"] .save-message`);
-    saved.textContent = "Saved.";
-    saved.className = "save-message success";
-  } catch (error) {
-    status.textContent = error.message || "Unable to save.";
-    status.className = "save-message error";
-    button.disabled = false;
-  }
-});
+function listen() {
+  sections.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.target;
+    const section = form.dataset.section;
+    const button = form.querySelector('[type="submit"]');
+    const status = form.querySelector(".save-message");
+    button.disabled = true;
+    status.className = "save-message muted";
+    status.textContent = "Saving…";
+    try {
+      const data = readForm(section, form);
+      if (section === "services" && form.elements.tenantId) await saveXero(form.elements.tenantId.value);
+      profile = await apiFetch(profileUrl, { method: "PUT", body: JSON.stringify({ section, data }) });
+      // Redraw only this card and the history, so unsaved typing elsewhere is kept.
+      replaceCard(section);
+      replaceCard("history");
+      onProfile?.(profile);
+      onSaved?.(section);
+      const saved = sections.querySelector(`[data-card="${section}"] .save-message`);
+      saved.textContent = "Saved.";
+      saved.className = "save-message success";
+    } catch (error) {
+      status.textContent = error.message || "Unable to save.";
+      status.className = "save-message error";
+      button.disabled = false;
+    }
+  });
 
-sections.addEventListener("click", event => {
-  const add = event.target.closest("[data-add]");
-  if (add) {
-    const owner = add.dataset.add === "owner";
-    document.getElementById(owner ? "owner-rows" : "bank-rows").insertAdjacentHTML("beforeend", owner ? ownerRow() : bankRow());
-    return;
-  }
-  const remove = event.target.closest("[data-remove-row]");
-  if (remove) {
-    const form = remove.closest("form");
-    remove.closest("[data-row]").remove();
-    form.querySelector(".save-message").textContent = "Removed. Press Save to keep this change.";
-    updateShares();
-  }
-});
-sections.addEventListener("input", event => { if (event.target.name === "sharesPct") updateShares(); });
+  sections.addEventListener("click", event => {
+    const add = event.target.closest("[data-add]");
+    if (add) {
+      const owner = add.dataset.add === "owner";
+      document.getElementById(owner ? "owner-rows" : "bank-rows").insertAdjacentHTML("beforeend", owner ? ownerRow() : bankRow());
+      return;
+    }
+    const remove = event.target.closest("[data-remove-row]");
+    if (remove) {
+      const form = remove.closest("form");
+      remove.closest("[data-row]").remove();
+      form.querySelector(".save-message").textContent = "Removed. Press Save to keep this change.";
+      updateShares();
+    }
+  });
+  sections.addEventListener("input", event => { if (event.target.name === "sharesPct") updateShares(); });
+}
 
 async function openFile(itemId, button) {
   const original = button.textContent;
@@ -343,18 +339,27 @@ async function loadXeroOptions() {
   return tenants.filter(t => !taken.has(t.tenantId)).map(t => ({ value: t.tenantId, label: t.tenantName }));
 }
 
-try {
-  profile = await apiFetch(profileUrl);
-  if (profile.viewer.isAdmin) xeroOptions = await loadXeroOptions().catch(() => null);
-  renderHeader();
-  sections.innerHTML = sectionList().map(name => RENDER[name]()).join("");
-  updateShares();
-  document.getElementById("profile-content").hidden = false;
-  loadOnboarding().catch(() => { document.getElementById("onboarding-card").hidden = true; });
-} catch (error) {
-  message.textContent = error.message || "Unable to load the profile.";
-  message.classList.add("error");
-  document.getElementById("page-title").textContent = "Client profile";
-} finally {
-  document.getElementById("profile-skeleton")?.remove();
+export async function initProfile(options) {
+  ({ root, userId, onProfile, onSaved } = options);
+  profileUrl = `/api/account?action=profile&userId=${encodeURIComponent(userId)}`;
+  root.innerHTML = TEMPLATE;
+  message = root.querySelector("#profile-message");
+  sections = root.querySelector("#sections");
+  listen();
+  try {
+    profile = await apiFetch(profileUrl);
+    if (profile.viewer.isAdmin) xeroOptions = await loadXeroOptions().catch(() => null);
+    onProfile?.(profile);
+    sections.innerHTML = sectionList().map(name => RENDER[name]()).join("");
+    updateShares();
+    root.querySelector("#profile-content").hidden = false;
+    loadOnboarding().catch(() => { root.querySelector("#onboarding-card").hidden = true; });
+    return true;
+  } catch (error) {
+    message.textContent = error.message || "Unable to load the profile.";
+    message.classList.add("error");
+    return false;
+  } finally {
+    root.querySelector("#profile-skeleton")?.remove();
+  }
 }

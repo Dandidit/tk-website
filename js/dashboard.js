@@ -5,6 +5,7 @@ import { initReviews } from "./dashboard-reviews.js";
 import { initQueries } from "./dashboard-queries.js";
 import { initWork } from "./dashboard-work.js";
 import { initStaffChanges } from "./dashboard-staff.js";
+import { initProfile } from "./profile.js";
 import { emptyState, isNewClient, deadlineList, serviceDeadlines } from "./portal-render.js";
 import { ITEMS, ID_ORDER, SETTLED, status as itemStatus, stats as itemStats } from "./onboarding-model.js";
 
@@ -43,8 +44,18 @@ if(isAdmin){
 }
 $("#mobile-logout")?.addEventListener("click",logout);
 
+let profileOpened=false;
+// Loaded on first open only, so unsaved typing survives switching tabs.
+function openProfile(){
+  if(profileOpened)return;profileOpened=true;
+  const root=$("#portal-profile");
+  // An admin viewing a client is read-only here; editing happens on the profile page.
+  if(isAdmin){root.innerHTML=`<section class="card"><a class="button button-outline" href="/profile.html${clientId?`?userId=${encodeURIComponent(clientId)}`:""}">Open the full profile</a></section>`;return;}
+  initProfile({root,userId:user.id,onSaved:section=>{if(section==="banks")loadBankAccounts();}}).then(ok=>{if(!ok)profileOpened=false;});
+}
 function switchView(view){
   if(!document.getElementById(`view-${view}`))return;
+  if(view==="profile")openProfile();
   $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   $$(".view").forEach(s=>s.classList.toggle("active",s.id===`view-${view}`));
   history.replaceState(null,"",`${location.pathname}${location.search}#${view}`);
@@ -58,7 +69,7 @@ $("#hero-upload").addEventListener("click",()=>switchView("docs"));
 function renderCore(){
   const company=state.onboarding?.onboarding?.co?.name;if(company)$("#sidebar-company").textContent=company;
   const tin=state.onboarding?.onboarding?.co?.tin;if(tin)$("#tax-subheading").textContent=`TIN: ${tin}`;
-  renderCalendar();renderPending();renderChecklist();renderTracker();renderLatestActivity();renderProfile();renderDocuments();renderUploadOptions();
+  renderCalendar();renderPending();renderChecklist();renderTracker();renderLatestActivity();renderDocuments();renderUploadOptions();
 }
 async function loadCoreData(){
   const results = await Promise.allSettled([
@@ -181,11 +192,6 @@ function renderLatestActivity(){
   const rows=[];if(latest)rows.push({title:latest.original_filename,detail:`Bank statement uploaded ${formatDate(latest.created_at)}`});if(next)rows.push({title:next.label,detail:`Next appointment · ${dayLabel(next.date)}${next.ev.start_time?` ${String(next.ev.start_time).slice(0,5)}`:""}`});
   $("#latest-activity").innerHTML=rows.length?rows.map(x=>`<div class="activity-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div></div>`).join(""):'<p class="muted">Your latest updates will appear here.</p>';
 }
-function renderProfile(){
-  if(clientId)$("#edit-profile-link").href=`/profile.html?userId=${encodeURIComponent(clientId)}`;
-  const co=state.onboarding?.onboarding?.co||{},fields=[["Full name",user.name],["Email",user.email],["Phone",co.phone],["Company name",co.name],["Entity type",co.entity],["SSM registration no.",co.ssm],["Tax ID (TIN)",co.tin],["Registered address",co.addr],["Contact person",co.contact],["Business email",co.email],["Financial year end",co.fye]];
-  $("#profile-details").innerHTML=fields.map(([k,v])=>`<div class="profile-field"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v||"Not provided")}</strong></div>`).join("");
-}
 function flattenReport(report){
   if(Array.isArray(report))return report;const out=[];
   const walk=rows=>{for(const row of rows||[]){if(row.RowType==="Row"&&Array.isArray(row.Cells))out.push(row.Cells.map(c=>c?.Value??""));if(Array.isArray(row.Rows))walk(row.Rows);}};
@@ -230,7 +236,7 @@ function renderProfit(data){
 function setXeroState(text,error=false){const el=$("#xero-state");el.innerHTML=`<i></i>${escapeHtml(text)}`;el.classList.toggle("error",error);}
 async function loadXero(){
   if(user.role==="admin"){
-    setXeroState("Admin account",true);$("#cash-caption").textContent="Open a client account to view its financial data.";$("#invoice-caption").textContent="This admin account has no client organisation mapping.";$("#profit-chart").innerHTML='<div class="chart-empty">Open a client account to view its Xero financial data.</div>';$("#profile-xero-name").textContent="Managed by TeraKira";$("#profile-xero-caption").textContent="Organisation connections are managed in the admin portal.";return;
+    setXeroState("Admin account",true);$("#cash-caption").textContent="Open a client account to view its financial data.";$("#invoice-caption").textContent="This admin account has no client organisation mapping.";$("#profit-chart").innerHTML='<div class="chart-empty">Open a client account to view its Xero financial data.</div>';return;
   }
   try{
     const data=await apiFetch("/api/xero?action=dashboard");cacheSet("xero",data);applyXero(data);
@@ -244,11 +250,11 @@ function applyXero(data){
     const bankRows=data.bankSummaryRows?.length?data.bankSummaryRows:flattenReport(data.bankSummary),cash=cashFromRows(bankRows);
     $("#cash-balance").textContent=cash===null?"—":money(cash);$("#cash-caption").textContent=cash===null?"Balance not available in Xero report":`Xero · ${data.organisation||"Connected organisation"}`;
     $("#invoice-total").textContent=money(data.outstandingInvoices?.total);$("#invoice-caption").textContent=`${Number(data.outstandingInvoices?.count||0)} invoices · ${Number(data.outstandingInvoices?.overdueCount||0)} overdue`;
-    $("#profile-xero-name").textContent=data.organisation||"Xero connected";$("#profile-xero-caption").textContent=`Last retrieved ${formatDateTime(data.syncedAt)}`;renderProfit(data);
+    renderProfit(data);
 }
 function showXeroError(error){
     const unmapped=/no xero organisation/i.test(error.message||"");showXeroFigures(!unmapped);
-    setXeroState("Xero unavailable",true);$("#cash-balance").textContent="—";$("#invoice-total").textContent="—";$("#invoice-caption").textContent=error.message||"Unable to retrieve Xero data.";$("#cash-caption").textContent="Xero data could not be loaded.";$("#profile-xero-name").textContent="Not connected";$("#profile-xero-caption").textContent=error.message||"No Xero organisation is assigned.";$("#profile-xero-indicator").classList.add("error");$("#profit-chart").innerHTML=`<div class="chart-empty">${escapeHtml(error.message||"Xero financial data is unavailable.")}</div>`;
+    setXeroState("Xero unavailable",true);$("#cash-balance").textContent="—";$("#invoice-total").textContent="—";$("#invoice-caption").textContent=error.message||"Unable to retrieve Xero data.";$("#cash-caption").textContent="Xero data could not be loaded.";$("#profit-chart").innerHTML=`<div class="chart-empty">${escapeHtml(error.message||"Xero financial data is unavailable.")}</div>`;
 }
 const TYPES_BY={Bookkeeping:["Bank statement","Sales invoices","Purchase receipts","Other"],Tax:["CP204 acknowledgement","Tax computation","SST-02 return","Other"],Payroll:["Overtime sheet","Staff changes","Payroll records","Other"]};
 const MIME={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",xls:"application/vnd.ms-excel",csv:"text/csv",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",zip:"application/zip"};
