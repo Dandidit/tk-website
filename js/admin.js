@@ -6,6 +6,7 @@ import { initReviews } from "./admin-reviews.js";
 import { initQueries } from "./admin-queries.js";
 import { initOnboarding } from "./admin-onboarding.js";
 import { initWork } from "./admin-work.js";
+import { initStaff } from "./admin-staff.js";
 
 const user = await getAppUser();
 if (!user) throw new Error("Authentication required");
@@ -250,6 +251,7 @@ $d("dc-d-save").addEventListener("click", async () => {
 
 refreshButton.addEventListener("click", () => loadClients());
 // Onboarding runs first because it turns accepted invitations into clients.
+initStaff();
 initOnboarding().then(initClients).then(clients => { initReviews(clients); initQueries(clients); initWork(clients); });
 if (location.hash) {
   const view = location.hash.slice(1);

@@ -26,6 +26,7 @@
       <button class="nav-item" type="button" data-view="documents"><svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg><span>Documents</span><span class="nav-badge" id="badge-documents" hidden></span></button>
       <button class="nav-item" type="button" data-view="reviews"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span>Client reviews</span><span class="nav-badge" id="badge-reviews" hidden></span></button>
       <button class="nav-item" type="button" data-view="deadlines"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Deadlines</span></button>
+      <button class="nav-item" type="button" data-view="staff"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.5 2.4 3.5 5.2"/></svg><span>Staff changes</span></button>
       <span class="nav-group">Bookkeeping</span>
       <button class="nav-item" type="button" data-view="transactions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg><span>Unrecognised transactions</span><span class="nav-badge" id="badge-transactions" hidden></span></button>
       <button class="nav-item" type="button" data-view="xero"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Xero</span></button>
@@ -205,6 +206,21 @@
         </table></div>
       </section>
     </section>
+    <section class="view" id="view-staff">
+      <div class="page-heading"><div><h1>Staff changes</h1><p class="subheading">New employees, resignations, salary changes and leave that clients have reported for payroll.</p></div></div>
+      <section class="documents-panel">
+        <div class="panel-heading"><h2>Reported changes</h2></div>
+        <div class="filter-row">
+          <label>Search<input id="sc-q" type="search" placeholder="Client or employee"></label>
+          <label>Change<select id="sc-type"><option value="">All changes</option><option>New employee</option><option>Resignation</option><option>Salary change</option><option>Overtime / allowance</option><option>Unpaid leave</option></select></label>
+        </div>
+        <div class="table-wrap"><table class="overview-table stack-table">
+          <thead><tr><th>Received</th><th>Client</th><th>Change</th><th>Employee</th><th>Effective</th><th>Details</th><th>File</th></tr></thead>
+          <tbody id="sc-body"><tr><td colspan="7">Loading…</td></tr></tbody>
+        </table></div>
+      </section>
+    </section>
+
     <section class="view" id="view-deadlines">
       <div class="page-heading"><div><h1>Deadlines</h1><p class="subheading">Everything you add here appears in the client's calendar. Reminder emails go to the client and the team until it is marked done.</p></div></div>
       <section class="documents-panel">
