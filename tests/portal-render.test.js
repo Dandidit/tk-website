@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { emptyState, dataTable, deadlineList } from "../js/portal-render.js";
+import { emptyState, dataTable, deadlineList, isNewClient } from "../js/portal-render.js";
 
 test("emptyState escapes its text", () => {
   const html = emptyState({ title: "<b>", text: "x" });
@@ -32,4 +32,16 @@ test("deadlineList keeps an overdue open item and marks it", () => {
 
 test("deadlineList says so when nothing is due", () => {
   assert.match(deadlineList([], "2026-12-01"), /No deadlines yet/);
+});
+
+test("isNewClient is true only when there is truly nothing yet", () => {
+  const blank = { completed: false, events: [], statements: [], reviews: [], filings: [], failed: false };
+  assert.equal(isNewClient(blank), true);
+  assert.equal(isNewClient({ ...blank, completed: true }), false);
+  assert.equal(isNewClient({ ...blank, statements: [{}] }), false);
+  assert.equal(isNewClient({ ...blank, filings: [{}] }), false);
+});
+
+test("isNewClient is false when data failed to load, so an outage does not look like a new account", () => {
+  assert.equal(isNewClient({ completed: false, events: [], statements: [], reviews: [], filings: [], failed: true }), false);
 });

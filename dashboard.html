@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="/css/skeleton.css">
 </head>
 <body class="client-portal">
-  <div class="page-loader" id="page-loader" role="status" aria-label="Loading your dashboard"><span></span><span></span><span></span></div>
   <aside class="sidebar">
     <a class="logo" href="/dashboard.html" aria-label="TeraKira dashboard"><img src="/assets/logo.png" alt=""><span>TeraKira</span></a>
     <nav id="portal-nav" aria-label="Portal navigation">
@@ -60,19 +59,41 @@
         </div>
       </section>
 
-      <h2 class="section-label">Your overview</h2>
+      <section class="card getting-started" id="getting-started" hidden>
+        <div class="card-heading"><div><h2>Getting started</h2><p class="muted">This list disappears once everything is set up.</p></div></div>
+        <div class="todo-item"><div class="activity-copy"><strong>Finish onboarding</strong><small id="gs-onboarding">Tell us about your business</small></div><a class="button button-outline todo-action" href="/onboarding.html">Continue</a></div>
+        <div class="todo-item" id="gs-xero"><div class="activity-copy"><strong>Xero file</strong><small>TeraKira is setting this up. We'll email you the login.</small></div><span class="activity-tag warning">In progress</span></div>
+        <div class="todo-item"><div class="activity-copy"><strong>Your deadlines</strong><small>We add them to your calendar once your services are set up.</small></div><span class="activity-tag warning">In progress</span></div>
+      </section>
 
       <div class="grid home-top">
+        <section class="card calendar-card">
+          <div class="card-heading"><h2>Calendar</h2>
+            <div class="calendar-controls" id="calendar-controls"><button type="button" id="calendar-prev" aria-label="Previous month">‹</button><span id="calendar-month" aria-live="polite"></span><button type="button" id="calendar-next" aria-label="Next month">›</button></div>
+          </div>
+          <p class="section-error" id="calendar-error" role="alert" hidden>Could not load your calendar. Refresh the page to try again.</p>
+          <div id="calendar-empty" hidden><div class="empty-state"><strong>No deadlines yet</strong><p>Your tax, payroll and bookkeeping deadlines will show here once TeraKira has set up your services.</p></div></div>
+          <div id="calendar-body">
+            <div class="calendar" id="calendar-grid"><div class="sk sk-calendar"></div></div>
+            <div class="calendar-legend" id="calendar-legend"></div>
+            <div class="week-list"><h3>This week</h3><div id="week-events"></div></div>
+            <div id="day-events" class="day-events"></div>
+          </div>
+        </section>
         <section class="card">
-          <div class="card-heading"><h2>To do</h2><span class="count-badge" id="pending-count">0</span></div>
+          <div class="card-heading"><h2>To do <span class="todo-count" id="pending-count"></span></h2></div>
           <div id="pending-list" class="activity-list"><div class="sk sk-row"></div><div class="sk sk-row w60"></div><div class="sk sk-row"></div></div>
         </section>
-        <section class="card figures-card">
-          <div class="card-heading"><h2>Cash and invoices</h2><span class="connection-state" id="xero-state"><i></i> Checking Xero</span></div>
-          <div class="figure"><span class="metric-label">Cash balance</span><strong class="metric-value" id="cash-balance">—</strong><span class="metric-foot" id="cash-caption">Xero bank summary</span></div>
-          <div class="figure"><span class="metric-label">Outstanding invoices</span><strong class="metric-value" id="invoice-total">—</strong><span class="metric-foot" id="invoice-caption">Xero invoices</span></div>
-        </section>
       </div>
+
+      <section class="card figures-card">
+        <div class="card-heading"><h2>From Xero</h2><span class="connection-state" id="xero-state"><i></i> Checking Xero</span><button type="button" class="link-button" data-go="bookkeeping">Bookkeeping reports</button></div>
+        <div class="figure-row" id="xero-figures">
+          <div class="figure"><span class="metric-label">Cash balance</span><strong class="metric-value" id="cash-balance"><span class="sk sk-figure"></span></strong><span class="metric-foot" id="cash-caption">Xero bank summary</span></div>
+          <div class="figure"><span class="metric-label">Outstanding invoices</span><strong class="metric-value" id="invoice-total"><span class="sk sk-figure"></span></strong><span class="metric-foot" id="invoice-caption">Xero invoices</span></div>
+        </div>
+        <div id="xero-empty" hidden><div class="empty-state"><strong>Not connected yet</strong><p>Your cash balance and monthly profit will show here after your Xero file is set up and first synced.</p></div></div>
+      </section>
 
       <section class="card tracker-card">
         <div class="card-heading"><div><h2>Bookkeeping status</h2><p class="muted">Bank statements you've sent us for each month.</p></div><span class="year-chip" id="tracker-year"></span></div>
@@ -90,16 +111,6 @@
           <div id="latest-activity" class="activity-list"><div class="sk sk-row"></div><div class="sk sk-row w60"></div></div>
         </section>
       </div>
-
-      <section class="card calendar-card">
-        <div class="card-heading"><h2>Calendar</h2>
-          <div class="calendar-controls"><button type="button" id="calendar-prev" aria-label="Previous month">‹</button><span id="calendar-month" aria-live="polite"></span><button type="button" id="calendar-next" aria-label="Next month">›</button></div>
-        </div>
-        <div class="calendar" id="calendar-grid"><div class="sk sk-calendar"></div></div>
-        <div class="calendar-legend" id="calendar-legend"></div>
-        <div id="day-events" class="day-events"></div>
-        <div class="week-list"><h3>Next 7 days</h3><div id="week-events"></div></div>
-      </section>
     </section>
 
     <section class="view" id="view-profile">

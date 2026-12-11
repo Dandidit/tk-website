@@ -4,6 +4,7 @@ import { getJWT } from "./auth.js";
 import { initReviews } from "./dashboard-reviews.js";
 import { initQueries } from "./dashboard-queries.js";
 import { initWork } from "./dashboard-work.js";
+import { emptyState, isNewClient } from "./portal-render.js";
 import { ITEMS, ID_ORDER, SETTLED, status as itemStatus, stats as itemStats } from "./onboarding-model.js";
 
 const $ = selector => document.querySelector(selector);
@@ -51,12 +52,10 @@ $$(".nav-item[data-view]").forEach(b=>b.addEventListener("click",()=>switchView(
 document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go){e.preventDefault();switchView(go.dataset.go);}});
 window.addEventListener("hashchange",()=>switchView(location.hash.slice(1)));
 $("#hero-upload").addEventListener("click",()=>switchView("docs"));
-function hideLoader(){const el=$("#page-loader");if(!el||el.classList.contains("done"))return;el.classList.add("done");setTimeout(()=>el.remove(),300);}
 
 function renderCore(){
   const company=state.onboarding?.onboarding?.co?.name;if(company)$("#sidebar-company").textContent=company;
   renderCalendar();renderPending();renderChecklist();renderTracker();renderLatestActivity();renderProfile();renderDocuments();renderUploadOptions();
-  hideLoader();
 }
 async function loadCoreData(){
   const results = await Promise.allSettled([
@@ -66,6 +65,8 @@ async function loadCoreData(){
     apiFetch("/api/finance?action=statements")
   ]);
   if(results[0].status==="fulfilled")state.onboarding=results[0].value;else console.warn("Onboarding:",results[0].reason);
+  state.loadFailed=results[0].status==="rejected"||results[1].status==="rejected"||results[3].status==="rejected";
+  $("#calendar-error").hidden=results[1].status==="fulfilled";
   if(results[1].status==="fulfilled")state.events=Array.isArray(results[1].value)?results[1].value:[];else console.warn("Events:",results[1].reason);
   if(results[2].status==="fulfilled")state.clients=Array.isArray(results[2].value)?results[2].value:[];
   if(results[3].status==="fulfilled")state.statements=Array.isArray(results[3].value)?results[3].value:[];else console.warn("Statements:",results[3].reason);
@@ -124,15 +125,25 @@ function getOnboardingTasks(){
   return ID_ORDER.filter(id=>!SETTLED.includes(itemStatus(S,id))).map(id=>({title:ITEMS[id].label,detail:S.items[id]?.note||"Onboarding item requires attention",warning:false}));
 }
 function renderPending(){
-  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs",eventId:i.ev.id}:{text:"View",day:i.date}}));
+  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · due ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs",eventId:i.ev.id}:{text:"View",day:i.date}}));
+  const again=isAdmin?[]:state.statements.filter(d=>d.doc_status==="Rejected").map(d=>({title:`Upload ${String(d.doc_type||"file").toLowerCase()} again${d.reject_note?`: ${d.reject_note}`:""}`,detail:`${d.service} · rejected ${dayLabel(d.rejected_at)}`,action:{text:"Upload again",view:"docs"}}));
+  const toReview=state.reviews.map(r=>({title:`Review ${r.fileName}`,detail:`${r.service}${r.dueOn?` · due ${dayLabel(r.dueOn)}`:""}`,action:{text:"Review",view:"reviews"}}));
+  if(state.openQueries)toReview.push({title:`Answer ${state.openQueries} bank transaction${state.openQueries===1?"":"s"}`,detail:"Bookkeeping · your bookkeeper needs your help",action:{text:"Answer",view:"transactions"}});
   const pending=getOnboardingTasks().slice(0,3).map(t=>({...t,action:{text:"Open",href:"/onboarding.html"}}));
-  const toReview=state.reviews.map(r=>({title:`Review: ${r.fileName}`,detail:r.dueOn?`Review by ${dayLabel(r.dueOn)}`:"Waiting for your answer",action:{text:"Review",view:"reviews"}}));
-  if(state.openQueries)toReview.push({title:`Explain ${state.openQueries} bank transaction${state.openQueries===1?"":"s"}`,detail:"Your bookkeeper needs your help",action:{text:"Answer",view:"transactions"}});
-  const entries=[...toReview,...pending,...upcoming].slice(0,5);$("#pending-count").textContent=entries.length;
+  const all=[...again,...toReview,...pending,...upcoming],entries=all.slice(0,5);
+  $("#pending-count").textContent=entries.length?`(${all.length})`:"";
   $("#hero-title").textContent=entries.length?`${entries.length} ${entries.length===1?"thing needs":"things need"} your attention`:"You’re all caught up";
   $("#hero-next").textContent=entries.length?`Next: ${entries[0].title} · ${entries[0].detail}`:"Nothing is waiting on you. We’ll add requests here when we need something.";
-  $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):'<p class="muted">You’re all caught up. No pending tasks or upcoming appointments.</p>';
+  $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):emptyState({title:"Nothing to do right now",text:"When we need something from you — a document, an answer or an approval — it shows up here and we email you."});
   $$("#pending-list [data-todo]").forEach(b=>b.addEventListener("click",()=>{const a=entries[b.dataset.todo].action;if(a.view){switchView(a.view);if(a.eventId){$("#upload-event").value=a.eventId;applyEventPreset();}}else{state.selected=a.day;state.month=new Date(`${a.day}T00:00:00`);state.month.setDate(1);renderCalendar();}}));
+  renderNewClient();
+}
+function renderNewClient(){
+  const fresh=!isAdmin&&isNewClient({completed:!!state.onboarding?.completed,events:state.events,statements:state.statements,reviews:state.reviews,filings:state.filings,failed:!!state.loadFailed});
+  $("#getting-started").hidden=!fresh;
+  $("#calendar-empty").hidden=!fresh;$("#calendar-body").hidden=fresh;$("#calendar-controls").hidden=fresh;
+  const S=getOnboardingState();
+  if(S){const {done,total}=itemStats(S);$("#gs-onboarding").textContent=`${total-done} item${total-done===1?"":"s"} still open`;}
 }
 function renderChecklist(){
   const S=getOnboardingState(),{done,total}=S?itemStats(S):{done:0,total:ID_ORDER.length};
@@ -216,14 +227,16 @@ async function loadXero(){
     showXeroError(error);
   }
 }
+function showXeroFigures(connected){$("#xero-figures").hidden=!connected;$("#xero-empty").hidden=connected;$("#xero-state").hidden=!connected;$("#gs-xero").hidden=connected;}
 function applyXero(data){
-    setXeroState("Synced from Xero");
+    showXeroFigures(true);setXeroState("Synced from Xero");
     const bankRows=data.bankSummaryRows?.length?data.bankSummaryRows:flattenReport(data.bankSummary),cash=cashFromRows(bankRows);
     $("#cash-balance").textContent=cash===null?"—":money(cash);$("#cash-caption").textContent=cash===null?"Balance not available in Xero report":`Xero · ${data.organisation||"Connected organisation"}`;
     $("#invoice-total").textContent=money(data.outstandingInvoices?.total);$("#invoice-caption").textContent=`${Number(data.outstandingInvoices?.count||0)} invoices · ${Number(data.outstandingInvoices?.overdueCount||0)} overdue`;
     $("#profile-xero-name").textContent=data.organisation||"Xero connected";$("#profile-xero-caption").textContent=`Last retrieved ${formatDateTime(data.syncedAt)}`;renderProfit(data);
 }
 function showXeroError(error){
+    const unmapped=/no xero organisation/i.test(error.message||"");showXeroFigures(!unmapped);
     setXeroState("Xero unavailable",true);$("#cash-balance").textContent="—";$("#invoice-total").textContent="—";$("#invoice-caption").textContent=error.message||"Unable to retrieve Xero data.";$("#cash-caption").textContent="Xero data could not be loaded.";$("#profile-xero-name").textContent="Not connected";$("#profile-xero-caption").textContent=error.message||"No Xero organisation is assigned.";$("#profile-xero-indicator").classList.add("error");$("#profit-chart").innerHTML=`<div class="chart-empty">${escapeHtml(error.message||"Xero financial data is unavailable.")}</div>`;
 }
 const TYPES_BY={Bookkeeping:["Bank statement","Sales invoices","Purchase receipts","Other"],Tax:["CP204 acknowledgement","Tax computation","SST-02 return","Other"],Payroll:["Overtime sheet","Staff changes","Payroll records","Other"]};

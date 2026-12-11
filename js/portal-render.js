@@ -19,3 +19,8 @@ export function deadlineList(items, today) {
   if (!open.length) return '<p class="muted">No deadlines yet.</p>';
   return `<ul class="deadline-list">${open.map(i => `<li class="${i.date < today ? "overdue" : ""}"><span class="deadline-date">${shortDay(i.date)}</span><span>${esc(i.title)}</span></li>`).join("")}</ul>`;
 }
+
+// Nothing set up yet: show the getting-started version of Home. A failed load must not count.
+export function isNewClient({ completed, events, statements, reviews, filings, failed }) {
+  return !failed && !completed && !events.length && !statements.length && !reviews.length && !filings.length;
+}
