@@ -3,6 +3,7 @@ import clientsHandler from "../lib/routes/clients.js";
 import reviewsHandler from "../lib/routes/reviews.js";
 import queriesHandler from "../lib/routes/queries.js";
 import workHandler from "../lib/routes/work.js";
+import staffChangesHandler from "../lib/routes/staff-changes.js";
 import onboardingAdminHandler from "../lib/routes/onboarding-admin.js";
 import onboardingHandler from "../lib/routes/onboarding.js";
 import onboardingFileHandler from "../lib/routes/onboarding-file.js";
@@ -46,6 +47,7 @@ export default async function handler(req, res) {
   if (action === "reviews") return reviewsHandler(req, res);
   if (action === "queries") return queriesHandler(req, res);
   if (action === "work") return workHandler(req, res);
+  if (action === "staff-changes") return staffChangesHandler(req, res);
   if (action === "onboarding-admin") return onboardingAdminHandler(req, res);
   if (action === "onboarding") return onboardingHandler(req, res);
   if (action === "onboarding-file") return onboardingFileHandler(req, res);

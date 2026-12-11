@@ -4,6 +4,7 @@ import { getJWT } from "./auth.js";
 import { initReviews } from "./dashboard-reviews.js";
 import { initQueries } from "./dashboard-queries.js";
 import { initWork } from "./dashboard-work.js";
+import { initStaffChanges } from "./dashboard-staff.js";
 import { emptyState, isNewClient, deadlineList, serviceDeadlines } from "./portal-render.js";
 import { ITEMS, ID_ORDER, SETTLED, status as itemStatus, stats as itemStats } from "./onboarding-model.js";
 
@@ -372,6 +373,7 @@ if(isAdmin&&!clientId){
 }else{
   initWork({userId:clientId||user.id,onFilings:filings=>{state.filings=filings;renderCalendar();renderPending();}});
   initReviews({clientId,readOnly:isAdmin,onChange:waiting=>{state.reviews=isAdmin?[]:waiting;renderPending();}});
+  if(!isAdmin)initStaffChanges({root:$("#staff-changes"),userId:user.id,onFileSent:loadCoreData});
   initQueries({userId:user.id,clientId,readOnly:isAdmin,onChange:open=>{state.openQueries=isAdmin?0:open;renderQueryNotice();renderPending();}});
 }
 if(location.hash)switchView(location.hash.slice(1));
