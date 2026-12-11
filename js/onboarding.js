@@ -45,14 +45,12 @@ function chrome() {
   const s = stats();
   const idx = STEPS.indexOf(S.step_id || STEPS[S.step]);
   const st = STEPS[S.step];
-  document.getElementById('tab-app').setAttribute('aria-selected', S.tab === 'app');
-  document.getElementById('tab-flow').setAttribute('aria-selected', S.tab === 'flow');
   const strip = document.getElementById('strip');
-  if (S.tab !== 'app' || st === 'welcome') { strip.innerHTML = ''; strip.style.display = 'none'; }
+  if (st === 'welcome') { strip.innerHTML = ''; strip.style.display = 'none'; }
   else {
     strip.style.display = 'flex';
     strip.innerHTML = `<div class="where">Step <b>${S.step}</b> of 6<span class="t"> · ${TITLES[st]}</span></div>
-      <div class="bal"><span class="n">${s.done}<small>/${s.total}</small></span> items settled</div>`;
+      <div class="bal"><span class="n">${s.done}<small>/${s.total}</small></span> done</div>`;
   }
   const rail = document.getElementById('rail');
   if (rail) {
@@ -136,28 +134,34 @@ function inp(path, type, extra = '') {
 /* ---------- steps ---------- */
 const V = {};
 V.welcome = () => `
-  <h1 tabindex="-1">Let’s get your books set up</h1>
-  <p class="lede">Terakira needs a few details and documents before we start your bookkeeping. This takes about 10 minutes. Your answers save as you go, so you can stop and come back.</p>
+  <h1 tabindex="-1">Let’s get you set up</h1>
+  <p class="lede">TeraKira needs a few details and documents before we start. This takes about 10 minutes. Your answers save as you go, so you can stop and come back.</p>
   <ul class="welcome-steps">
-    <li>Tell us about your business<span>1 min</span></li>
+    <li>Tell us about your business<span>2 min</span></li>
     <li>Company details<span>3 min</span></li>
-    <li>Documents<span>4 min</span></li>
-    <li>Access and accounts<span>1 min</span></li>
-    <li>Sign and confirm<span>1 min</span></li>
+    <li>Upload documents<span>4 min</span></li>
+    <li>Access, sign and pay<span>2 min</span></li>
   </ul>
   <p class="lede" style="margin-bottom:12px">Missing something? Choose “Send later” and keep going. Nothing blocks you.</p>`;
+
+function checklistLine() {
+  const team = ID_ORDER.filter(i => status(i) === 'team').length;
+  const mine = ID_ORDER.filter(i => !['team', 'na'].includes(status(i))).length;
+  return `<p class="checkline">Your checklist: <b>${mine} items</b> for you, ${team} prepared by TeraKira.</p>`;
+}
 
 function qBlock(key, title, hint, opts) {
   return `<div class="q" role="radiogroup" aria-label="${title}"><div class="qt">${title}</div>${hint ? `<div class="hint">${hint}</div>` : ''}<div class="pills">${opts.map(([lab, val]) => `<button class="pill" role="radio" aria-checked="${S.ans[key] === val}" data-act="ans" data-k="${key}" data-v="${val}">${lab}</button>`).join('')}</div></div>`;
 }
 V.tailor = () => `
   <h1 tabindex="-1">Tell us about your business</h1>
-  <p class="lede">Five quick questions. We use your answers to hide anything you don’t need to send.</p>
+  <p class="lede">A few quick questions. We use your answers to hide anything you don’t need to send.</p>
   ${qBlock('newCo', 'Is this a new business with no earlier tax filings?', '', [['Yes, it’s new', true], ['No, it has filed before', false]])}
   ${qBlock('bank', 'How long has your business bank account been open?', '', [['12 months or more', '12'], ['Less than 12 months', 'less'], ['Just opened, no statements yet', 'none']])}
   ${qBlock('payroll', 'Will Terakira handle your payroll?', '', [['Yes', true], ['No', false]])}
   ${qBlock('loans', 'Does the business have hire purchase or loan agreements?', '', [['Yes', true], ['No', false]])}
-  ${qBlock('sst', 'Do you expect sales above RM500,000 a year?', 'That’s usually where SST registration comes into play. We’ll confirm with you.', [['Yes', true], ['No', false]])}`;
+  ${qBlock('sst', 'Do you expect sales above RM500,000 a year?', 'That’s usually where SST registration comes into play. We’ll confirm with you.', [['Yes', true], ['No', false]])}
+  ${checklistLine()}`;
 
 V.company = () => {
   const c = S.co, t = holdersTotal();
@@ -201,7 +205,10 @@ V.review = () => {
   return `
   <h1 tabindex="-1">${open.length ? `${open.length} ${open.length === 1 ? 'item is' : 'items are'} still open` : 'Everything is settled'}</h1>
   <p class="lede">${nm ? esc(nm) + ': ' : ''}${open.length ? 'You can leave these for now. Terakira will remind you' + (S.comms ? ` on ${esc(S.comms)}` : '') + '.' : 'Terakira has what it needs to start.'}</p>
-  ${open.length ? `<div class="group"><h2>Still open</h2><span class="c">${open.length}</span></div><ul class="rows">${open.map(i => `<li class="row" data-s="${status(i)}"><div class="mark" aria-hidden="true"></div><div><div class="title">${ITEMS[i].label}</div><div class="state">${STATE_TEXT[status(i)]}</div><div class="acts"><button class="link" data-act="go" data-i="${jump[ITEMS[i].sec]}">Go to ${SECTIONS[ITEMS[i].sec].toLowerCase()}</button></div></div></li>`).join('')}</ul>` : ''}
+  <ul class="rows">${Object.keys(jump).map(sec => {
+    const c = stats(sec), left = open.filter(i => ITEMS[i].sec === sec);
+    return `<li class="sumrow"><div><div class="title">${SECTIONS[sec]}</div>${left.length ? `<div class="open-titles">Open: ${left.map(i => ITEMS[i].label).join(', ')}</div>` : ''}</div><div class="sum-side"><span>${c.done}/${c.total}</span><button class="link" data-act="go" data-i="${jump[sec]}">Go to</button></div></li>`;
+  }).join('')}</ul>
   <div class="group"><h2>What Terakira does next</h2></div>
   <ol class="next-list">
     <li>Sets up your accounting software and sends you the login.</li>
@@ -213,50 +220,9 @@ V.review = () => {
   <ul class="rows">${ID_ORDER.filter(i => SETTLED.includes(status(i))).map(i => `<li class="row" data-s="${status(i)}"><div class="mark" aria-hidden="true">${status(i) === 'done' ? '✓' : status(i) === 'na' ? '–' : '…'}</div><div><div class="title">${ITEMS[i].label}</div><div class="state">${STATE_TEXT[status(i)]}</div></div></li>`).join('')}</ul>`;
 };
 
-/* flow map */
-function flowView() {
-  return `<div class="flow"><main id="main" tabindex="-1">
-  <h1 tabindex="-1">Onboarding flow</h1>
-  <p class="lede">The path a new Terakira client takes, based on your onboarding checklist. Every step lets people skip and return, so nobody gets stuck waiting on a missing document.</p>
-  <ol class="flow-list">
-    <li class="node"><div class="meta">Terakira sends</div><h3>Invite link</h3><p>Sent on WhatsApp or email after the engagement letter is agreed. One tap opens the client’s own checklist. No password needed to start.</p></li>
-    <li class="node"><div class="meta">Screen</div><h3>Welcome</h3><p>Sets expectations: about 10 minutes, saves automatically, missing items can wait.</p></li>
-    <li class="node"><div class="meta">Screen · 5 questions</div><h3>Tell us about your business</h3><p>Answers decide which checklist items appear. This is why a new business never sees a request for last year’s tax return.</p>
-      <div class="scroll-x"><table class="rules"><thead><tr><th>Answer</th><th>Effect</th></tr></thead><tbody>
-      <tr><td>New business</td><td>Hides last year’s return, financial statements and previous accountant.</td></tr>
-      <tr><td>Bank account just opened</td><td>Hides bank statements. Older accounts send up to 12 months.</td></tr>
-      <tr><td>Terakira doesn’t handle payroll</td><td>Hides payroll records and payroll system access.</td></tr>
-      <tr><td>No loans or hire purchase</td><td>Hides loan agreements.</td></tr>
-      <tr><td>Sales under RM500,000</td><td>Hides SST registration details.</td></tr></tbody></table></div>
-      <p style="margin-top:10px">Hidden items stay visible as “Not needed” with the reason, and the client can reverse them.</p></li>
-    <li class="node"><div class="meta">Screen</div><h3>Company details</h3><p>Name, entity type, SSM number, TIN, address, contact, year end, and owners whose shares must total 100%. Fields that need a fix show a plain message, never a block.</p></li>
-    <li class="node"><div class="meta">Screen</div><h3>Documents</h3><p>One row per document. Each row offers Upload, Send later or Doesn’t apply.</p></li>
-    <li class="node"><div class="meta">Screen</div><h3>Access and accounts</h3><p>Items Terakira owns (software login, invoice template) show as “Terakira is preparing this” so the client sees progress without acting. Bank feed and payroll access are optional.</p></li>
-    <li class="node"><div class="meta">Screen</div><h3>Before we start</h3><p>Sign the engagement letter, pay the deposit, choose WhatsApp, email or phone. A paid deposit shows “Terakira will confirm” until the team matches the payment.</p></li>
-    <li class="node end"><div class="meta">Screen</div><h3>Review</h3><p>Lists what’s open with a shortcut back to each one, plus what Terakira does next. If everything is settled, it says so.</p></li>
-  </ol>
-  <h2>Item statuses</h2>
-  <div class="legend"><ul class="rows">
-    <li class="row" data-s="todo"><div class="mark"></div><div><div class="title">Needed</div><div class="state" style="color:var(--muted);font-weight:400">The client has to act.</div></div></li>
-    <li class="row" data-s="later"><div class="mark"></div><div><div class="title">You’ll send this later</div><div class="state" style="color:var(--muted)">Client promised it. Still counts as open.</div></div></li>
-    <li class="row" data-s="done"><div class="mark">✓</div><div><div class="title">Received</div></div></li>
-    <li class="row" data-s="team"><div class="mark">…</div><div><div class="title">Terakira is preparing this</div></div></li>
-    <li class="row" data-s="review"><div class="mark">…</div><div><div class="title">Terakira will confirm</div></div></li>
-    <li class="row" data-s="na"><div class="mark">–</div><div><div class="title">Not needed</div></div></li>
-  </ul></div>
-  <h2 style="margin-top:32px">Always on</h2>
-  <ul class="next-list"><li>Autosave on every change, with the invite link reopening the same place.</li>
-  <li>Running total of settled items in the header.</li>
-  <li>Suggested: a WhatsApp reminder after three days if items remain open.</li>
-  <li>Suggested: a Terakira-side view with the same statuses, so your team sees what each client still owes.</li></ul>
-  <p class="lede" style="margin-top:20px">This prototype doesn’t upload files or send messages.</p>
-  </main></div>`;
-}
-
 /* ---------- render ---------- */
 function render(focus) {
   const root = document.getElementById('root'), bar = document.getElementById('bar');
-  if (S.tab === 'flow') { root.innerHTML = flowView(); bar.hidden = true; chrome(); if (focus) window.scrollTo(0, 0); return; }
   const st = STEPS[S.step];
   const rail = st === 'welcome' ? '' : '<nav class="rail" id="rail" aria-label="Progress"></nav>';
   const view = st === 'docs' ? `<h1 tabindex="-1">Documents</h1><p class="lede">Upload what you have. Anything you can’t find can wait.</p>` + V.docs() : V[st]();
@@ -300,7 +266,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, id = b.dataset.id;
   switch (act) {
-    case 'tab': S.tab = b.dataset.v; save(); render(true); break;
     case 'next': S.step = Math.min(S.step + 1, STEPS.length - 1); save(); render(true); break;
     case 'back': S.step = Math.max(S.step - 1, 0); save(); render(true); break;
     case 'go': S.step = +b.dataset.i; save(); render(true); break;
