@@ -4,8 +4,6 @@ import { getJWT } from "./auth.js";
 import { initReviews } from "./dashboard-reviews.js";
 import { initQueries } from "./dashboard-queries.js";
 import { initWork } from "./dashboard-work.js";
-import { initStaffChanges } from "./dashboard-staff.js";
-import { initProfile } from "./profile.js";
 import { emptyState, isNewClient, deadlineList, serviceDeadlines } from "./portal-render.js";
 import { ITEMS, ID_ORDER, SETTLED, status as itemStatus, stats as itemStats } from "./onboarding-model.js";
 
@@ -50,12 +48,25 @@ function openProfile(){
   if(profileOpened)return;profileOpened=true;
   const root=$("#portal-profile");
   // An admin viewing a client is read-only here; editing happens on the profile page.
-  if(isAdmin){root.innerHTML=`<section class="card"><a class="button button-outline" href="/profile.html${clientId?`?userId=${encodeURIComponent(clientId)}`:""}">Open the full profile</a></section>`;return;}
-  initProfile({root,userId:user.id,onSaved:section=>{if(section==="banks")loadBankAccounts();}}).then(ok=>{if(!ok)profileOpened=false;});
+  if(isAdmin){root.innerHTML=`<section class="card"><a class="btn" data-variant="outline" href="/profile.html${clientId?`?userId=${encodeURIComponent(clientId)}`:""}">Open the full profile</a></section>`;return;}
+  import("./profile.js").then(m=>m.initProfile({root,userId:user.id,onSaved:section=>{if(section==="banks")loadBankAccounts();}})).then(ok=>{if(!ok)profileOpened=false;}).catch(e=>{profileOpened=false;loadFailed(root,e);});
 }
+const loadFailed=(el,e)=>{console.error(e);el.innerHTML='<p class="muted">Could not load this section. Refresh the page to try again.</p>';};
+// "Transactions to explain" is switched off for now. Set to true to bring it back.
+const SHOW_TRANSACTIONS=false;
+if(SHOW_TRANSACTIONS)$('.nav-item[data-view="transactions"]').hidden=false;
+else $("#view-transactions").remove();
+
+// Things only one tab needs are fetched the first time that tab is opened.
+const opened=new Set();
+const onFirstOpen={
+  docs:()=>{if(!isAdmin)loadBankAccounts();},
+  payroll:()=>{if(!isAdmin)import("./dashboard-staff.js").then(m=>m.initStaffChanges({root:$("#staff-changes"),userId:user.id,onFileSent:loadCoreData})).catch(e=>loadFailed($("#staff-changes"),e));}
+};
 function switchView(view){
   if(!document.getElementById(`view-${view}`))return;
   if(view==="profile")openProfile();
+  if(onFirstOpen[view]&&!opened.has(view)){opened.add(view);onFirstOpen[view]();}
   $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   $$(".view").forEach(s=>s.classList.toggle("active",s.id===`view-${view}`));
   history.replaceState(null,"",`${location.pathname}${location.search}#${view}`);
@@ -150,7 +161,7 @@ function renderPending(){
   $("#pending-count").textContent=entries.length?`(${all.length})`:"";
   $("#hero-title").textContent=entries.length?`${entries.length} ${entries.length===1?"thing needs":"things need"} your attention`:"You’re all caught up";
   $("#hero-next").textContent=entries.length?`Next: ${entries[0].title} · ${entries[0].detail}`:"Nothing is waiting on you. We’ll add requests here when we need something.";
-  $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):emptyState({title:"Nothing to do right now",text:"When we need something from you — a document, an answer or an approval — it shows up here and we email you."});
+  $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="btn todo-action" data-variant="outline" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="btn todo-action" data-variant="outline" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):emptyState({title:"Nothing to do right now",text:"When we need something from you — a document, an answer or an approval — it shows up here and we email you."});
   $$("#pending-list [data-todo]").forEach(b=>b.addEventListener("click",()=>{const a=entries[b.dataset.todo].action;if(a.view){switchView(a.view);if(a.eventId){$("#upload-event").value=a.eventId;applyEventPreset();}}else{state.selected=a.day;state.month=new Date(`${a.day}T00:00:00`);state.month.setDate(1);renderCalendar();}}));
   renderNewClient();renderDeadlines();
 }
@@ -232,7 +243,7 @@ function renderProfit(data){
   const statement=rows.length?`<div class="pl-statement">${rows.map((r,i)=>r.type==="section"
     ?`<details class="pl-section" open><summary><span>${escapeHtml(r.title)}</span><strong class="${r.total<0?"neg":""}">${escapeHtml(plMoney(r.total))}</strong></summary>${r.lines.map(l=>`<div class="pl-line"><span>${escapeHtml(l.name)}</span><span class="${l.amount<0?"neg":""}">${escapeHtml(plMoney(l.amount))}</span></div>`).join("")}</details>`
     :`<div class="pl-summary${i===lastSummary?" net":""}"><span>${escapeHtml(r.name)}</span><strong class="${r.amount<0?"neg":""}">${escapeHtml(plMoney(r.amount))}</strong></div>`).join("")}</div>`:"";
-  const table=`<div class="table-wrap"><table class="pl-table"><thead><tr><th>Month</th><th>Income (RM)</th><th>Expenses (RM)</th><th>Profit (RM)</th></tr></thead><tbody>${[...months].reverse().map(m=>`<tr><td>${escapeHtml(m.label)}</td><td>${plCell(m.income)}</td><td>${plCell(m.expenses)}</td><td class="${m.netProfit<0?"neg":""}">${plCell(m.netProfit)}</td></tr>`).join("")}</tbody></table></div>`;
+  const table=`<div class="table-wrap"><table class="table pl-table"><thead><tr><th>Month</th><th>Income (RM)</th><th>Expenses (RM)</th><th>Profit (RM)</th></tr></thead><tbody>${[...months].reverse().map(m=>`<tr><td>${escapeHtml(m.label)}</td><td>${plCell(m.income)}</td><td>${plCell(m.expenses)}</td><td class="${m.netProfit<0?"neg":""}">${plCell(m.netProfit)}</td></tr>`).join("")}</tbody></table></div>`;
   $("#profit-chart").innerHTML=head+statement+`<details class="pl-section pl-months"${statement?"":" open"}><summary><span>By month</span></summary>${table}</details>`;
 }
 function setXeroState(text,error=false){const el=$("#xero-state");el.innerHTML=`<i></i>${escapeHtml(text)}`;el.classList.toggle("error",error);}
@@ -315,13 +326,13 @@ function renderDocuments(){
   typeSel.innerHTML='<option value="">All types</option>'+types.map(t=>`<option>${escapeHtml(t)}</option>`).join("");typeSel.value=types.includes(cur)?cur:"";docs.type=typeSel.value;
   const rejected=state.statements.filter(d=>d.doc_status==="Rejected");
   $("#reupload-card").hidden=!rejected.length;
-  $("#reupload-list").innerHTML=rejected.map(d=>`<div class="reupload-item"><div><strong>${escapeHtml(d.original_filename)}</strong><small>${escapeHtml(d.service)} · ${escapeHtml(d.doc_type)} · ${escapeHtml(dayLabel(d.doc_date))} · rejected ${escapeHtml(dayLabel(d.rejected_at))}</small><small>${escapeHtml(d.reject_reason||"")}${d.reject_note?` – “${escapeHtml(d.reject_note)}”`:""}</small><small>Reminder emails until it is uploaded</small></div><button class="button button-outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button></div>`).join("");
+  $("#reupload-list").innerHTML=rejected.map(d=>`<div class="reupload-item"><div><strong>${escapeHtml(d.original_filename)}</strong><small>${escapeHtml(d.service)} · ${escapeHtml(d.doc_type)} · ${escapeHtml(dayLabel(d.doc_date))} · rejected ${escapeHtml(dayLabel(d.rejected_at))}</small><small>${escapeHtml(d.reject_reason||"")}${d.reject_note?` – “${escapeHtml(d.reject_note)}”`:""}</small><small>Reminder emails until it is uploaded</small></div><button class="btn" data-variant="outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button></div>`).join("");
   const list=filteredDocs(),pages=Math.max(1,Math.ceil(list.length/PAGE));docs.page=Math.min(docs.page,pages-1);
   const shown=list.slice(docs.page*PAGE,docs.page*PAGE+PAGE),body=$("#document-rows");
   const filtered=docs.q||docs.service||docs.type||docs.status||docs.from||docs.to;
   $("#doc-clear").hidden=!filtered;
   $("#doc-count").textContent=!list.length?"0 results":list.length>PAGE?`${docs.page*PAGE+1}–${docs.page*PAGE+shown.length} of ${list.length}`:`${list.length} shown`;
-  body.innerHTML=shown.length?shown.map(d=>{const n=docNote(d);return `<tr><td>${escapeHtml(d.original_filename||"Untitled document")}${n?`<span class="doc-note-line${n.err?" error":""}">${escapeHtml(n.t)}</span>`:""}</td><td>${escapeHtml(d.service)}</td><td>${escapeHtml(dayLabel(d.doc_date))}</td><td>${escapeHtml(formatDate(d.created_at))}</td><td><span class="document-status ${STATUS_COLOR[d.doc_status]??"warning"}">${escapeHtml(d.doc_status)}</span></td><td>${d.doc_status==="Rejected"?`<button class="button button-outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button>`:`<button class="file-action" type="button" data-open-statement="${escapeHtml(d.id)}">Open</button>`}</td></tr>`;}).join(""):`<tr><td colspan="6" class="empty-cell">${state.filesFailed?'<p class="section-error" role="alert">Could not load your files. Refresh the page to try again.</p>':filtered?'<div class="empty-state"><strong>No files match these filters</strong><p>Try another service, type or date.</p><button type="button" class="button button-outline" data-clear-filters>Clear filters</button></div>':emptyState({title:"No files yet",text:"Upload bank statements, invoices and receipts here."})}</td></tr>`;
+  body.innerHTML=shown.length?shown.map(d=>{const n=docNote(d);return `<tr><td>${escapeHtml(d.original_filename||"Untitled document")}${n?`<span class="doc-note-line${n.err?" error":""}">${escapeHtml(n.t)}</span>`:""}</td><td>${escapeHtml(d.service)}</td><td>${escapeHtml(dayLabel(d.doc_date))}</td><td>${escapeHtml(formatDate(d.created_at))}</td><td><span class="document-status ${STATUS_COLOR[d.doc_status]??"warning"}">${escapeHtml(d.doc_status)}</span></td><td>${d.doc_status==="Rejected"?`<button class="btn" data-variant="outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button>`:`<button class="file-action" type="button" data-open-statement="${escapeHtml(d.id)}">Open</button>`}</td></tr>`;}).join(""):`<tr><td colspan="6" class="empty-cell">${state.filesFailed?'<p class="section-error" role="alert">Could not load your files. Refresh the page to try again.</p>':filtered?'<div class="empty-state"><strong>No files match these filters</strong><p>Try another service, type or date.</p><button type="button" class="btn" data-variant="outline" data-clear-filters>Clear filters</button></div>':emptyState({title:"No files yet",text:"Upload bank statements, invoices and receipts here."})}</td></tr>`;
   $("#doc-pager").hidden=pages<2;$("#doc-page").textContent=`Page ${docs.page+1} of ${pages}`;$("#doc-prev").disabled=docs.page===0;$("#doc-next").disabled=docs.page>=pages-1;
   $$("[data-open-statement]").forEach(b=>b.addEventListener("click",()=>openStatement(b.dataset.openStatement,b)));
   $$("[data-again]").forEach(b=>b.addEventListener("click",()=>openAgain(b.dataset.again)));
@@ -387,9 +398,8 @@ if(isAdmin&&!clientId){
 }else{
   initWork({userId:clientId||user.id,onFilings:filings=>{state.filings=filings;renderCalendar();renderPending();}});
   initReviews({clientId,readOnly:isAdmin,onChange:waiting=>{state.reviews=isAdmin?[]:waiting;renderPending();}});
-  if(!isAdmin)initStaffChanges({root:$("#staff-changes"),userId:user.id,onFileSent:loadCoreData});
-  initQueries({userId:user.id,clientId,readOnly:isAdmin,onChange:open=>{state.openQueries=isAdmin?0:open;renderQueryNotice();renderPending();}});
+  if(SHOW_TRANSACTIONS)initQueries({userId:user.id,clientId,readOnly:isAdmin,onChange:open=>{state.openQueries=isAdmin?0:open;renderQueryNotice();renderPending();}});
 }
 if(location.hash)switchView(location.hash.slice(1));
-await Promise.all([loadCoreData(),loadXero(),isAdmin?Promise.resolve():loadBankAccounts()]);
+await Promise.all([loadCoreData(),loadXero()]);
 renderUploadForm();

@@ -9,12 +9,12 @@ export function initStaffChanges({ root, userId, onFileSent }) {
   root.innerHTML = `<section class="card">
     <div class="card-heading"><h2>Report a staff change</h2></div>
     <form class="staff-form" novalidate>
-      <label>Change<select name="type">${TYPES.map(t => `<option>${esc(t)}</option>`).join("")}</select></label>
-      <label>Employee<input name="employee" maxlength="120"></label>
-      <label>Effective date<input name="effectiveOn" type="date"></label>
-      <label class="wide">Details<textarea name="details" rows="3" maxlength="1000"></textarea></label>
-      <label class="wide">Attach file (optional)<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv,.docx,.zip"></label>
-      <div class="wide review-actions"><button class="button button-primary" type="submit">Send to payroll</button><span class="muted" role="status"></span></div>
+      <label>Change<select class="select" name="type">${TYPES.map(t => `<option>${esc(t)}</option>`).join("")}</select></label>
+      <label>Employee<input class="input" name="employee" maxlength="120"></label>
+      <label>Effective date<input class="input" name="effectiveOn" type="date"></label>
+      <label class="wide">Details<textarea class="textarea" name="details" rows="3" maxlength="1000"></textarea></label>
+      <label class="wide">Attach file (optional)<input class="input" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv,.docx,.zip"></label>
+      <div class="wide review-actions"><button class="btn" type="submit">Send to payroll</button><span class="muted" role="status"></span></div>
     </form>
     <p class="document-note">Send changes before the 15th to include them in this month's payroll.</p>
     <div class="staff-sent"></div>

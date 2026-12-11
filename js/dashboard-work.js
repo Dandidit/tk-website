@@ -24,7 +24,7 @@ function filings(rows) {
   if (!rows.length) return emptyCard({ title: "No filings yet", text: "Your tax agent will list your filings and payment dates here once your tax year is set up." });
   const table = section("Filings & payments", dataTable(["Item", "Period", "Due", "Status", "Files"], rows.map(r => [
     `<strong>${esc(r.title)}</strong>`, esc(r.details.periodLabel || "—"), esc(r.dueOn ? day(r.dueOn) : "—"), badge(r.status),
-    r.status === "Waiting for client" ? '<button type="button" class="button button-outline" data-go="reviews">Review figures</button>' : fileLinks(r) || "—"
+    r.status === "Waiting for client" ? '<button type="button" class="btn" data-variant="outline" data-go="reviews">Review figures</button>' : fileLinks(r) || "—"
   ])));
   const documents = rows.filter(r => ["Filed", "Paid"].includes(r.status)).flatMap(r => r.files.map((name, n) =>
     [esc(r.title), esc(r.details.periodLabel || "—"), `<button class="file-link" type="button" data-work-file="${r.id}" data-n="${n}">${esc(name)}</button>`]));

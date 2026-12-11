@@ -16,6 +16,7 @@
   --portal-ink: #0B1830;
   --portal-muted: #5A6475;
   --portal-line: #E2DED3;
+  --portal-input: #CFCABD;
   --portal-brand: #17703C;
   --portal-brand-hover: color-mix(in srgb, var(--portal-brand) 85%, black);
   --portal-brand-soft: #E3F1E8;

@@ -18,7 +18,7 @@ function render() {
     ${cell("Xero organisation", esc(c.xero || "Not linked"))}
     ${cell("Client to-dos", String(c.todos))}
     ${cell("Status", `<span class="state state-${c.status.toLowerCase()}">${c.status}</span>`)}
-    ${cell("", `<a class="button button-quiet" href="/profile.html?userId=${encodeURIComponent(c.id)}">Open</a> <a class="button button-quiet" href="/dashboard.html?client=${encodeURIComponent(c.id)}">View as client</a>`)}
+    ${cell("", `<a class="btn" data-variant="outline" href="/profile.html?userId=${encodeURIComponent(c.id)}">Open</a> <a class="btn" data-variant="outline" href="/dashboard.html?client=${encodeURIComponent(c.id)}">View as client</a>`)}
   </tr>`).join("") : `<tr><td colspan="7">${clients.length ? "No clients match these filters." : "No clients yet."}</td></tr>`;
 }
 

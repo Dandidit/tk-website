@@ -16,13 +16,13 @@ function render() {
   const cell = (label, html) => `<td data-label="${label}">${html}</td>`;
   $("rv-body").innerHTML = rows.length ? rows.map(r => {
     const when = r.status === "Waiting" ? (r.dueOn ? `Due ${day(r.dueOn)}` : "No due date") : `${r.status} ${day(r.answeredAt)}`;
-    const action = r.status === "Waiting" ? `<button class="button button-quiet" type="button" data-remind="${r.id}">Remind</button>`
-      : r.status === "Rejected" && !r.replaced ? `<button class="button button-quiet" type="button" data-new="${r.id}">Send new version</button>` : "";
+    const action = r.status === "Waiting" ? `<button class="btn" data-variant="outline" type="button" data-remind="${r.id}">Remind</button>`
+      : r.status === "Rejected" && !r.replaced ? `<button class="btn" data-variant="outline" type="button" data-new="${r.id}">Send new version</button>` : "";
     return `<tr>
       ${cell("Document", `<strong>${esc(r.fileName)}</strong>${r.comment ? `<span class="dc-note error">Client: “${esc(r.comment)}”</span>` : ""}`)}
       ${cell("Client", esc(r.client))}${cell("Service", esc(r.service))}${cell("Sent", day(r.sentAt))}${cell("Due / answered", when)}
       ${cell("Status", `<span class="state state-${r.status.toLowerCase()}">${r.status}</span>`)}
-      ${cell("", `<button class="button button-quiet" type="button" data-view-file="${r.id}">View</button> ${action}`)}
+      ${cell("", `<button class="btn" data-variant="outline" type="button" data-view-file="${r.id}">View</button> ${action}`)}
     </tr>`;
   }).join("") : `<tr><td colspan="7">${reviews.length ? "Nothing matches these filters." : "Nothing sent yet."}</td></tr>`;
 }

@@ -1,0 +1,58 @@
+/* Source for css/ui.css. After editing, run: npm run build:ui
+   Basecoat is shadcn/ui's components as plain CSS classes. Only the ones the portal uses are included. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@import "../../node_modules/basecoat-css/dist/base/base.css";
+@import "../../node_modules/basecoat-css/dist/components/button.css";
+@import "../../node_modules/basecoat-css/dist/components/badge.css";
+@import "../../node_modules/basecoat-css/dist/components/card.css";
+@import "../../node_modules/basecoat-css/dist/components/input.css";
+@import "../../node_modules/basecoat-css/dist/components/native-select.css";
+@import "../../node_modules/basecoat-css/dist/components/textarea.css";
+@import "../../node_modules/basecoat-css/dist/components/table.css";
+@import "../../node_modules/basecoat-css/dist/components/dialog.css";
+@import "./.vega-subset.css";
+
+/* TeraKira theme: shadcn's variables, filled from css/variables.css. */
+:root {
+  --background: var(--portal-card);
+  --foreground: var(--portal-ink);
+  --card: var(--portal-card);
+  --card-foreground: var(--portal-ink);
+  --popover: var(--portal-card);
+  --popover-foreground: var(--portal-ink);
+  --primary: var(--portal-brand);
+  --primary-foreground: var(--portal-card);
+  --secondary: var(--portal-bg);
+  --secondary-foreground: var(--portal-ink);
+  --muted: var(--portal-bg);
+  --muted-foreground: var(--portal-muted);
+  --accent: var(--portal-bg);
+  --accent-foreground: var(--portal-ink);
+  --destructive: var(--portal-negative);
+  --border: var(--portal-line);
+  --input: var(--portal-input);
+  --ring: var(--portal-brand);
+  --radius: 0.625rem;
+}
+@theme inline {
+  --font-sans: var(--font-main);
+}
+
+/* House adjustments: 40px tap targets, full-width fields, wrapping table text. */
+@layer utilities {
+  .btn:not([data-size]) { height: auto; min-height: 40px; padding: 8px 16px; gap: 8px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn[data-size="sm"] { cursor: pointer; text-decoration: none; }
+  .btn:disabled { cursor: default; }
+  .input:not([type="checkbox"], [type="radio"]), select.select { width: 100%; min-width: 0; height: auto; min-height: 40px; background-color: var(--portal-card); color: var(--portal-ink); font-weight: 400; }
+  .input[type="file"] { padding-block: 7px; }
+  .textarea { width: 100%; background-color: var(--portal-card); color: var(--portal-ink); font-weight: 400; }
+  .card { display: block; min-width: 0; padding: 20px 24px; overflow: visible; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 1px solid var(--portal-line); }
+  .card > :where(section, div) { padding-inline: 0; }
+  .table th { height: auto; padding: 8px 12px; color: var(--portal-muted); font-size: 12px; text-align: left; }
+  .table td { padding: 12px; white-space: normal; }
+  .dialog > * { width: min(480px, calc(100vw - 32px)); max-width: none; overflow-y: auto; }
+}

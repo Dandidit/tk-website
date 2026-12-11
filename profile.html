@@ -9,23 +9,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/variables.css">
   <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/ui.css">
   <link rel="stylesheet" href="/css/profile.css">
-  <link rel="stylesheet" href="/css/skeleton.css">
+  <link rel="stylesheet" href="/css/loader.css">
+  <link rel="modulepreload" href="/js/vendor/neon-auth.js">
 </head>
 <body class="profile-body">
   <main class="profile-page">
     <div class="topbar">
       <a class="page-logo" href="/dashboard.html" aria-label="TeraKira dashboard"><img src="/assets/logo.png" alt=""><span>TeraKira</span></a>
-      <button id="logout-button" class="button" type="button">Log out</button>
+      <button id="logout-button" class="btn" data-variant="outline" type="button">Log out</button>
     </div>
     <header class="profile-header">
       <div>
-        <h1 id="page-title">Loading profile…</h1>
+        <h1 id="page-title">Profile</h1>
         <p id="page-subtitle" class="muted"></p>
       </div>
       <nav class="header-actions" aria-label="Profile actions">
-        <a class="button back-link" href="/dashboard.html">← Back to dashboard</a>
-        <a class="button" id="view-as-client" hidden>View as client</a>
+        <a class="btn back-link" data-variant="outline" href="/dashboard.html">← Back to dashboard</a>
+        <a class="btn" data-variant="outline" id="view-as-client" hidden>View as client</a>
       </nav>
     </header>
     <div id="profile-root" class="profile-root"></div>

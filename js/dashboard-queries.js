@@ -15,10 +15,10 @@ export function initQueries({ userId, clientId, readOnly, onChange }) {
   const editing = new Set();
 
   const form = l => `<form class="query-form" data-line="${l.id}">
-    <label>What is it?<select name="category" required><option value="">Choose…</option>${(Number(l.amount) < 0 ? OUT : IN).map(c => `<option ${c === l.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
-    <label>Note (optional)<input name="note" maxlength="1000" value="${esc(l.note)}"></label>
-    <label>Receipt (optional)${l.receiptName ? ` · attached: ${esc(l.receiptName)}` : ""}<input name="receipt" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>
-    <div class="review-actions"><button class="button button-primary" type="submit">Send answer</button><span class="muted" role="status"></span></div></form>`;
+    <label>What is it?<select class="select" name="category" required><option value="">Choose…</option>${(Number(l.amount) < 0 ? OUT : IN).map(c => `<option ${c === l.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+    <label>Note (optional)<input class="input" name="note" maxlength="1000" value="${esc(l.note)}"></label>
+    <label>Receipt (optional)${l.receiptName ? ` · attached: ${esc(l.receiptName)}` : ""}<input class="input" name="receipt" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>
+    <div class="review-actions"><button class="btn" type="submit">Send answer</button><span class="muted" role="status"></span></div></form>`;
 
   function render() {
     const all = batches.flatMap(b => b.lines);
@@ -39,8 +39,8 @@ export function initQueries({ userId, clientId, readOnly, onChange }) {
           ${l.status === "Ask again" ? `<p class="state state-waiting">Your bookkeeper asks: ${esc(l.question)}</p>` : ""}
           ${tab === "open" && !readOnly ? form(l) : l.category ? `<p>Your answer: <strong>${esc(l.category)}</strong>${l.note ? ` · ${esc(l.note)}` : ""}</p>
             <div class="review-actions"><span class="state ${l.status === "Accepted" ? "state-accepted" : ""}">${l.status === "Accepted" ? "Accepted by bookkeeper" : "Sent · bookkeeper checking"}</span>
-            ${l.receiptName ? `<button class="button button-outline" type="button" data-receipt="${l.id}">Open receipt</button>` : ""}
-            ${l.status === "Answered" && !readOnly ? `<button class="button button-outline" type="button" data-change="${l.id}">Change</button>` : ""}</div>` : ""}
+            ${l.receiptName ? `<button class="btn" data-variant="outline" type="button" data-receipt="${l.id}">Open receipt</button>` : ""}
+            ${l.status === "Answered" && !readOnly ? `<button class="btn" data-variant="outline" type="button" data-change="${l.id}">Change</button>` : ""}</div>` : ""}
         </article>`).join("");
     }).join("");
     root.innerHTML = html || `<section class="card">${emptyState(tab === "open"

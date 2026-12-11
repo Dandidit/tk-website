@@ -11,18 +11,18 @@ const STATUSES = {
 let rows = [];
 let userId = "";
 
-const input = (name, label, value, attrs = "") => `<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
-const select = (name, label, value, list) => `<label>${label}<select name="${name}">${list.map(o => `<option ${o === value ? "selected" : ""}>${o}</option>`).join("")}</select></label>`;
+const input = (name, label, value, attrs = "") => `<label>${label}<input class="input" name="${name}" value="${esc(value)}" ${attrs}></label>`;
+const select = (name, label, value, list) => `<label>${label}<select class="select" name="${name}">${list.map(o => `<option ${o === value ? "selected" : ""}>${o}</option>`).join("")}</select></label>`;
 
 function fields(kind, r) {
   const d = r.details || {};
   const month = input("month", "Month", r.month, `type="month" required ${r.id ? "readonly" : ""}`);
   if (kind === "books") return `${month}${select("status", "Status", r.status, STATUSES.books)}${input("note", "Note the client sees", r.note, 'maxlength="500"')}
-    <label>Management report (sends it for review)<input name="report" type="file"></label>`;
+    <label>Management report (sends it for review)<input class="input" name="report" type="file"></label>`;
   if (kind === "filing") return `${input("title", "Filing or payment", r.title, 'required placeholder="e.g. SST-02 return"')}${input("periodLabel", "Period", d.periodLabel, 'placeholder="e.g. Sep–Oct 2026"')}
-    ${input("dueOn", "Due (shows in client's calendar)", r.dueOn, 'type="date"')}${select("status", "Status", r.status, STATUSES.filing)}<label>Attach file<input name="file" type="file"></label>`;
+    ${input("dueOn", "Due (shows in client's calendar)", r.dueOn, 'type="date"')}${select("status", "Status", r.status, STATUSES.filing)}<label>Attach file<input class="input" name="file" type="file"></label>`;
   if (kind === "payroll") return `${month}${input("staff", "Staff", d.staff, 'inputmode="numeric"')}${input("netPay", "Net pay (RM)", d.netPay, 'inputmode="decimal"')}
-    ${select("status", "Status", r.status, STATUSES.payroll)}<label>Attach file<input name="file" type="file"></label>`;
+    ${select("status", "Status", r.status, STATUSES.payroll)}<label>Attach file<input class="input" name="file" type="file"></label>`;
   return `${month}${FUNDS.map(([key, label]) => select(key, label, d[key] || "Due", ["Due", "Paid"])).join("")}${input("paidOn", "Paid on", d.paidOn, 'type="date"')}`;
 }
 
@@ -30,9 +30,9 @@ function form(kind, r = {}) {
   return `<form class="work-row" data-kind="${kind}" data-id="${r.id || ""}">
     ${r.soFar ? `<p class="dc-note">${esc(monthName(r.month))} so far: ${esc(soFarText(r.soFar).join(" · "))}</p>` : ""}
     <div class="filter-row">${fields(kind, r)}</div>
-    ${r.files?.length ? `<p>${r.files.map((name, n) => `<button class="button button-quiet" type="button" data-file="${r.id}" data-n="${n}">${esc(name)}</button>`).join(" ")}</p>` : ""}
-    <div><button class="button button-primary" type="submit">Save</button>
-    <button class="button button-quiet" type="button" data-delete>${r.id ? "Delete" : "Cancel"}</button>
+    ${r.files?.length ? `<p>${r.files.map((name, n) => `<button class="btn" data-variant="outline" type="button" data-file="${r.id}" data-n="${n}">${esc(name)}</button>`).join(" ")}</p>` : ""}
+    <div><button class="btn" type="submit">Save</button>
+    <button class="btn" data-variant="outline" type="button" data-delete>${r.id ? "Delete" : "Cancel"}</button>
     <span class="muted" role="status"></span></div></form>`;
 }
 

@@ -36,7 +36,7 @@ function renderBatches() {
       ${cell("Client", `<strong>${esc(b.client)}</strong>`)}${cell("Statement", `${monthName(b.month)} · ${esc(b.bankLabel)}`)}
       ${cell("Sent", day(b.sentAt))}${cell("Answered", `${answered} of ${b.lines.length}`)}${cell("Accepted", `${accepted} of ${b.lines.length}`)}
       ${cell("Status", `<span class="state ${b.status === "All accepted" ? "state-accepted" : b.status === "Answered" ? "state-onboarding" : "state-waiting"}">${b.status}</span>`)}
-      ${cell("", `<button class="button button-quiet" type="button" data-open="${b.id}">View answers</button> ${unanswered ? `<button class="button button-quiet" type="button" data-remind="${b.id}">Remind client</button>` : ""} <button class="button button-quiet" type="button" data-csv="${b.id}">Download CSV</button>`)}
+      ${cell("", `<button class="btn" data-variant="outline" type="button" data-open="${b.id}">View answers</button> ${unanswered ? `<button class="btn" data-variant="outline" type="button" data-remind="${b.id}">Remind client</button>` : ""} <button class="btn" data-variant="outline" type="button" data-csv="${b.id}">Download CSV</button>`)}
     </tr>`;
   }).join("") : '<tr><td colspan="7">Nothing sent yet.</td></tr>';
   renderAnswers();
@@ -50,8 +50,8 @@ function renderAnswers() {
   $("tq-answers-body").innerHTML = batch.lines.map(l => `<tr>
     ${cell("Date", day(l.date))}${cell("Description", `${esc(l.description)}${l.adminNote ? `<span class="dc-note">You asked: ${esc(l.adminNote)}</span>` : ""}`)}
     ${cell("Amount", rm(l.amount))}
-    ${cell("Client's answer", l.category ? `<strong>${esc(l.category)}</strong>${l.note ? `<span class="dc-note">${esc(l.note)}</span>` : ""}${l.receiptName ? `<button class="button button-quiet" type="button" data-receipt="${l.id}">Receipt</button>` : ""}` : '<span class="muted">Not answered yet</span>')}
-    ${cell("", l.status === "Answered" ? `<button class="button button-primary" type="button" data-accept="${l.id}">Accept</button> <button class="button button-quiet" type="button" data-ask="${l.id}">Ask again</button>`
+    ${cell("Client's answer", l.category ? `<strong>${esc(l.category)}</strong>${l.note ? `<span class="dc-note">${esc(l.note)}</span>` : ""}${l.receiptName ? `<button class="btn" data-variant="outline" type="button" data-receipt="${l.id}">Receipt</button>` : ""}` : '<span class="muted">Not answered yet</span>')}
+    ${cell("", l.status === "Answered" ? `<button class="btn" type="button" data-accept="${l.id}">Accept</button> <button class="btn" data-variant="outline" type="button" data-ask="${l.id}">Ask again</button>`
       : l.status === "Accepted" ? '<span class="state state-accepted">Accepted</span>' : l.status === "Ask again" ? `<span class="state state-waiting">Asked again</span><span class="dc-note">${esc(l.question)}</span>` : "")}
   </tr>`).join("");
 }
@@ -62,7 +62,7 @@ function renderPreview() {
   const fresh = preview.filter(r => !r.alreadySent).length;
   $("tq-preview-summary").textContent = `${csv.name} · ${preview.length} rows found${preview.length - fresh ? ` · ${preview.length - fresh} already sent, will be skipped` : ""}`;
   $("tq-preview-body").innerHTML = preview.map((r, i) => `<tr>${cell("Date", day(r.date))}${cell("Description", esc(r.description))}${cell("Amount", rm(r.amount))}
-    ${cell("Note to client (optional)", r.alreadySent ? `<span class="muted">Already sent ${day(r.alreadySent)} · skipped</span>` : `<input data-note="${i}" maxlength="500" aria-label="Note for row ${i + 1}">`)}</tr>`).join("");
+    ${cell("Note to client (optional)", r.alreadySent ? `<span class="muted">Already sent ${day(r.alreadySent)} · skipped</span>` : `<input class="input" data-note="${i}" maxlength="500" aria-label="Note for row ${i + 1}">`)}</tr>`).join("");
   $("tq-send").textContent = `Send ${fresh} transaction${fresh === 1 ? "" : "s"} to client`;
   $("tq-send").disabled = !fresh;
 }

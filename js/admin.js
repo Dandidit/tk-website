@@ -5,16 +5,14 @@ import { initClients, loadClients } from "./admin-clients.js";
 import { initReviews } from "./admin-reviews.js";
 import { initQueries } from "./admin-queries.js";
 import { initOnboarding } from "./admin-onboarding.js";
-import { initWork } from "./admin-work.js";
-import { initStaff } from "./admin-staff.js";
 
 const user = await getAppUser();
 if (!user) throw new Error("Authentication required");
 if (user.role !== "admin") {
   document.body.innerHTML = `
-    <main style="max-width:560px;margin:12vh auto;padding:24px;font:16px system-ui;color:#e5f0ea">
+    <main class="portal-main">
       <h1>Access denied</h1><p>This page is available to administrator accounts only.</p>
-      <a href="/dashboard.html" style="color:#1E884A">Return to dashboard</a>
+      <a class="text-link" href="/dashboard.html">Return to dashboard</a>
     </main>`;
   throw new Error("Admin access required");
 }
@@ -25,10 +23,30 @@ document.getElementById("mobile-logout")?.addEventListener("click", logout);
 const overviewDate = document.getElementById("overview-date");
 if (overviewDate) overviewDate.textContent = new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
+// Tabs that load their code and data only when first opened.
+const lazyViews = {
+  staff: () => import("./admin-staff.js").then(m => m.initStaff()),
+  work: () => Promise.all([import("./admin-work.js"), clientsReady]).then(([m, clients]) => m.initWork(clients)),
+  xero: () => loadXeroManagement()
+};
+const openedViews = new Set();
+function openOnce(view) {
+  if (!lazyViews[view] || openedViews.has(view)) return;
+  openedViews.add(view);
+  Promise.resolve(lazyViews[view]()).catch(error => {
+    console.error(error);
+    document.querySelector(`#view-${view} .subheading`).textContent = "Could not load this section. Refresh the page to try again.";
+  });
+}
+
 function switchView(view) {
   document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === `view-${view}`));
+  history.replaceState(null, "", `${location.pathname}${location.search}#${view}`);
+  window.scrollTo(0, 0);
+  openOnce(view);
 }
+window.addEventListener("hashchange", () => { const view = location.hash.slice(1); if (document.getElementById(`view-${view}`)) switchView(view); });
 document.querySelectorAll(".nav-item[data-view]").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
 document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) switchView(b.dataset.goto); });
 
@@ -84,7 +102,7 @@ function renderDeadlines() {
   document.getElementById("dl-next").disabled = dlPage >= pages - 1;
   document.getElementById("dl-body").innerHTML = shown.length ? shown.map(d => {
     const status = d.done_at ? "Done" : d.event_date < t ? "Overdue" : "Upcoming";
-    return `<tr><td>${escapeHtml(fmtDay(d.event_date))}</td><td><strong>${escapeHtml(d.title)}</strong></td><td>${escapeHtml(d.user_name || d.user_email || "")}</td><td>${escapeHtml(d.service || "")}</td><td>${status}</td><td><button class="button button-quiet" type="button" data-done="${escapeHtml(d.id)}" data-state="${d.done_at ? "0" : "1"}">${d.done_at ? "Undo" : "Mark done"}</button></td><td><button class="button button-quiet" type="button" data-del="${escapeHtml(d.id)}" ${d.series_id ? `data-series="1"` : ""}>Delete</button></td></tr>`;
+    return `<tr><td>${escapeHtml(fmtDay(d.event_date))}</td><td><strong>${escapeHtml(d.title)}</strong></td><td>${escapeHtml(d.user_name || d.user_email || "")}</td><td>${escapeHtml(d.service || "")}</td><td>${status}</td><td><button class="btn" data-variant="outline" type="button" data-done="${escapeHtml(d.id)}" data-state="${d.done_at ? "0" : "1"}">${d.done_at ? "Undo" : "Mark done"}</button></td><td><button class="btn" data-variant="outline" type="button" data-del="${escapeHtml(d.id)}" ${d.series_id ? `data-series="1"` : ""}>Delete</button></td></tr>`;
   }).join("") : '<tr><td colspan="7">No deadlines match these filters.</td></tr>';
 }
 
@@ -151,14 +169,14 @@ function renderOverview() {
   badge.hidden = !pending;
   renderNextWeeks();
   document.getElementById("needs-action-body").innerHTML = groups.size
-    ? [...groups.values()].map(g => `<tr><td><strong>${escapeHtml(g.name)}</strong></td><td>${g.count} file${g.count === 1 ? "" : "s"} waiting to be checked · oldest uploaded ${escapeHtml(formatDate(g.oldest))}</td><td>Bookkeeping</td><td>—</td><td><button class="button button-quiet" type="button" data-goto="documents">Open</button></td></tr>`).join("")
+    ? [...groups.values()].map(g => `<tr><td><strong>${escapeHtml(g.name)}</strong></td><td>${g.count} file${g.count === 1 ? "" : "s"} waiting to be checked · oldest uploaded ${escapeHtml(formatDate(g.oldest))}</td><td>Bookkeeping</td><td>—</td><td><button class="btn" data-variant="outline" type="button" data-goto="documents">Open</button></td></tr>`).join("")
     : '<tr><td colspan="5">Nothing needs action.</td></tr>';
 }
 
 async function loadDocuments() {
   refreshButton.disabled = true;
   statusMessage.classList.remove("error");
-  statusMessage.textContent = "Loading client documents…";
+  statusMessage.textContent = "";
   try {
     const result = await apiFetch("/api/finance?action=statements");
     if (!Array.isArray(result)) throw new Error("Unexpected response from the documents API.");
@@ -201,8 +219,8 @@ function renderDocs() {
   $d("dc-count").textContent = list.length ? `${list.length} file${list.length === 1 ? "" : "s"}` : "0 results";
   $d("dc-body").innerHTML = shown.length ? shown.map(s => {
     const note = s.doc_status === "Rejected" ? [`Rejected: ${s.reject_reason}${s.reject_note ? ` – “${s.reject_note}”` : ""}`, "error"] : s.replaces_id ? ["Uploaded again · replaces rejected file", ""] : s.bank_nickname ? [`${s.bank_nickname} ···${s.bank_last4}`, ""] : null;
-    const col = { Received: "#5A6475", Processed: "#17703C", Rejected: "#B91C1C" }[s.doc_status];
-    return `<tr><td><strong>${escapeHtml(s.original_filename)}</strong>${note ? `<span class="dc-note ${note[1]}">${escapeHtml(note[0])}</span>` : ""}</td><td>${escapeHtml(clientName(s))}</td><td>${escapeHtml(s.service)}</td><td>${escapeHtml(fmtIso(s.doc_date))}</td><td>${escapeHtml(fmtIso(s.created_at))}</td><td style="color:${col};font-weight:700">${escapeHtml(s.doc_status)}</td><td><button class="button button-quiet" type="button" data-dc-status="${escapeHtml(s.id)}">Change status</button></td><td><button class="button button-quiet" type="button" data-dc-open="${escapeHtml(s.id)}">Download</button></td></tr>`;
+    const col = { Received: "var(--portal-muted)", Processed: "var(--portal-brand)", Rejected: "var(--portal-negative)" }[s.doc_status];
+    return `<tr><td><strong>${escapeHtml(s.original_filename)}</strong>${note ? `<span class="dc-note ${note[1]}">${escapeHtml(note[0])}</span>` : ""}</td><td>${escapeHtml(clientName(s))}</td><td>${escapeHtml(s.service)}</td><td>${escapeHtml(fmtIso(s.doc_date))}</td><td>${escapeHtml(fmtIso(s.created_at))}</td><td style="color:${col};font-weight:700">${escapeHtml(s.doc_status)}</td><td><button class="btn" data-variant="outline" type="button" data-dc-status="${escapeHtml(s.id)}">Change status</button></td><td><button class="btn" data-variant="outline" type="button" data-dc-open="${escapeHtml(s.id)}">Download</button></td></tr>`;
   }).join("") : `<tr><td colspan="8">${allStatements.length ? "No files match these filters." : "No files uploaded yet."}</td></tr>`;
   $d("dc-page").textContent = `Page ${dc.page + 1} of ${pages}`;
   $d("dc-prev").disabled = dc.page === 0; $d("dc-next").disabled = dc.page >= pages - 1;
@@ -251,13 +269,10 @@ $d("dc-d-save").addEventListener("click", async () => {
 
 refreshButton.addEventListener("click", () => loadClients());
 // Onboarding runs first because it turns accepted invitations into clients.
-initStaff();
-initOnboarding().then(initClients).then(clients => { initReviews(clients); initQueries(clients); initWork(clients); });
-if (location.hash) {
-  const view = location.hash.slice(1);
-  if (document.getElementById(`view-${view}`)) switchView(view);
-}
-await loadDocuments();
+// These all feed the Overview or the menu badges, so they load straight away.
+const clientsReady = initOnboarding().then(initClients);
+clientsReady.then(clients => { initReviews(clients); initQueries(clients); });
+loadDocuments();
 
 
 // Shared Xero connection and client organisation management.
@@ -316,9 +331,9 @@ function renderXeroClients() {
     const options = xeroTenants.filter(tenant => !assignedTenantIds.has(tenant.tenantId) || tenant.tenantId === client.tenant_id);
     return `<article class="xero-client-row">
       <div class="xero-client-info"><strong>${escapeHtml(client.name || "Unnamed client")}</strong><small>${escapeHtml(client.email || "No email")}</small><span class="xero-assignment ${hasMapping ? (current ? "assigned" : "unassigned") : "unassigned"}">${hasMapping ? `Assigned: ${escapeHtml(currentName)}${current ? "" : " (not accessible through the current Xero connection)"}` : "No organisation assigned"}</span></div>
-      <div class="xero-client-controls"><select aria-label="Xero organisation for ${escapeHtml(client.name || client.email)}" data-xero-select="${escapeHtml(client.id)}"><option value="">Select an available organisation</option>${options.map(tenant => `<option value="${escapeHtml(tenant.tenantId)}" ${tenant.tenantId === client.tenant_id ? "selected" : ""}>${escapeHtml(tenant.tenantName)}</option>`).join("")}</select>
-      <button class="button" type="button" data-xero-assign="${escapeHtml(client.id)}">${hasMapping ? "Update Assignment" : "Assign Organisation"}</button>
-      ${hasMapping ? `<button class="button button-quiet" type="button" data-xero-remove="${escapeHtml(client.id)}">Remove Assignment</button>` : ""}</div>
+      <div class="xero-client-controls"><select class="select" aria-label="Xero organisation for ${escapeHtml(client.name || client.email)}" data-xero-select="${escapeHtml(client.id)}"><option value="">Select an available organisation</option>${options.map(tenant => `<option value="${escapeHtml(tenant.tenantId)}" ${tenant.tenantId === client.tenant_id ? "selected" : ""}>${escapeHtml(tenant.tenantName)}</option>`).join("")}</select>
+      <button class="btn" type="button" data-xero-assign="${escapeHtml(client.id)}">${hasMapping ? "Update Assignment" : "Assign Organisation"}</button>
+      ${hasMapping ? `<button class="btn" data-variant="outline" type="button" data-xero-remove="${escapeHtml(client.id)}">Remove Assignment</button>` : ""}</div>
     </article>`;
   }).join("");
   xero.clientList.querySelectorAll("[data-xero-assign]").forEach(button => button.addEventListener("click", async () => {
@@ -349,8 +364,8 @@ function renderXeroClients() {
 async function loadXeroManagement(showLoading = true) {
   if (showLoading) {
     xero.connectionMessage.textContent = "Checking shared connection…";
-    xero.orgList.innerHTML = '<p class="empty-state">Loading organisations…</p>';
-    xero.clientList.innerHTML = '<p class="empty-state">Loading clients…</p>';
+    xero.orgList.innerHTML = '<div class="loader" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
+    xero.clientList.innerHTML = '<div class="loader" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
   }
   try {
     const status = await apiFetch("/api/xero?action=status");
@@ -421,6 +436,9 @@ const xeroCallback = new URLSearchParams(window.location.search).get("xero");
 if (xeroCallback) {
   const messages = { connected: "TeraKira has successfully connected to Xero.", denied: "Xero authorisation was cancelled.", error: "Xero connection failed. Check the server logs and Xero configuration." };
   xeroMessage(messages[xeroCallback] || "Xero authorisation returned.", xeroCallback !== "connected");
-  history.replaceState({}, "", window.location.pathname);
+  history.replaceState({}, "", `${window.location.pathname}#xero`);
 }
-await loadXeroManagement();
+if (location.hash) {
+  const view = location.hash.slice(1);
+  if (document.getElementById(`view-${view}`)) switchView(view);
+}

@@ -1,0 +1,11 @@
+/* Loading: three bouncing dots. */
+.loader { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; }
+.loader i { width: 8px; height: 8px; border-radius: 50%; background: var(--portal-brand); animation: tk-bounce .9s ease-in-out infinite; }
+.loader i:nth-child(2) { animation-delay: .15s; }
+.loader i:nth-child(3) { animation-delay: .3s; }
+.loader-sm { display: inline-flex; min-height: 30px; }
+.loader-sm i { width: 6px; height: 6px; }
+@keyframes tk-bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-10px); }
+}

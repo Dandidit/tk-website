@@ -2,13 +2,13 @@
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
 
 export function emptyState({ title, text, action }) {
-  const button = action ? `<button type="button" class="button button-primary" data-go="${esc(action.view)}">${esc(action.label)}</button>` : "";
+  const button = action ? `<button type="button" class="btn" data-go="${esc(action.view)}">${esc(action.label)}</button>` : "";
   return `<div class="empty-state"><strong>${esc(title)}</strong><p>${esc(text)}</p>${button}</div>`;
 }
 
 // Cells are ready-made HTML; headers are plain text and double as labels on narrow screens.
 export function dataTable(headers, rows) {
-  return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
+  return `<div class="table-wrap"><table class="table data-table"><thead><tr>${headers.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
     `<tbody>${rows.map(r => `<tr>${r.map((cell, i) => `<td data-label="${esc(headers[i])}">${cell}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 

@@ -6,7 +6,7 @@ import { apiFetch } from "./api.js";
 let userId, profileUrl, root, message, sections, onProfile, onSaved;
 
 const TEMPLATE = `<p id="profile-message" class="message" role="status"></p>
-<div id="profile-skeleton" aria-hidden="true"><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section><section class="profile-card"><div class="sk sk-row w40"></div><div class="sk sk-block"></div></section></div>
+<div id="profile-skeleton"><div class="loader" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div>
 <div id="profile-content" hidden>
   <div id="sections"></div>
   <details class="profile-card" id="onboarding-card">
@@ -55,10 +55,10 @@ function options(list, selected, placeholder) {
 }
 function field(name, label, value, { type = "text", hint = "", list, placeholder = "", wide = false, attrs = "" } = {}) {
   const control = list
-    ? `<select name="${name}" ${attrs}>${options(list, value, placeholder || "Choose one")}</select>`
+    ? `<select class="select" name="${name}" ${attrs}>${options(list, value, placeholder || "Choose one")}</select>`
     : type === "textarea"
-      ? `<textarea name="${name}" rows="2" ${attrs}>${escapeHtml(value)}</textarea>`
-      : `<input name="${name}" type="${type}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${attrs}>`;
+      ? `<textarea class="textarea" name="${name}" rows="2" ${attrs}>${escapeHtml(value)}</textarea>`
+      : `<input class="input" name="${name}" type="${type}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${attrs}>`;
   return `<label class="field${wide ? " wide" : ""}"><span>${escapeHtml(label)}</span>${control}${hint ? `<small>${escapeHtml(hint)}</small>` : ""}</label>`;
 }
 function card(section, title, body, { note = "", save = true } = {}) {
@@ -66,17 +66,17 @@ function card(section, title, body, { note = "", save = true } = {}) {
   const inner = `<h2>${escapeHtml(title)}</h2>${note ? `<p class="muted">${escapeHtml(note)}</p>` : ""}${body}`;
   if (!save) return `<section class="profile-card" data-card="${section}">${inner}</section>`;
   return `<section class="profile-card" data-card="${section}"><form data-section="${section}" novalidate>${inner}
-    <div class="save-row"><button class="button button-primary" type="submit">Save</button>
+    <div class="save-row"><button class="btn" type="submit">Save</button>
     <span class="save-message muted" role="status">${updated ? `Last updated ${escapeHtml(shortDate(updated))}` : ""}</span></div></form></section>`;
 }
 const cell = (label, content) => `<td data-label="${escapeHtml(label)}">${content}</td>`;
-const input = (name, label, value, attrs = "") => `<input name="${name}" aria-label="${escapeHtml(label)}" value="${escapeHtml(value)}" ${attrs}>`;
-const removeButton = '<button class="button button-danger" type="button" data-remove-row>Remove</button>';
-const table = (heads, rows, id = "") => `<table class="grid-table"><thead><tr>${heads.map(h => `<th scope="col">${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody ${id ? `id="${id}"` : ""}>${rows}</tbody></table>`;
+const input = (name, label, value, attrs = "") => `<input class="input" name="${name}" aria-label="${escapeHtml(label)}" value="${escapeHtml(value)}" ${attrs}>`;
+const removeButton = '<button class="btn" data-variant="destructive" type="button" data-remove-row>Remove</button>';
+const table = (heads, rows, id = "") => `<table class="table grid-table"><thead><tr>${heads.map(h => `<th scope="col">${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody ${id ? `id="${id}"` : ""}>${rows}</tbody></table>`;
 
 const ownerRow = (o = {}) => `<tr data-row>
   ${cell("Name", input("name", "Name", o.name))}
-  ${cell("Role", `<select name="role" aria-label="Role">${options(OWNER_ROLES, o.role || "", "Choose one")}</select>`)}
+  ${cell("Role", `<select class="select" name="role" aria-label="Role">${options(OWNER_ROLES, o.role || "", "Choose one")}</select>`)}
   ${cell("IC / passport no.", input("idNumber", "IC or passport number", o.idNumber))}
   ${cell("Shares %", input("sharesPct", "Shares percent", o.sharesPct, 'inputmode="decimal"'))}
   ${cell("Appointed", input("appointedOn", "Appointed date", o.appointedOn, 'type="date"'))}
@@ -104,7 +104,7 @@ const RENDER = {
       : `<div class="field"><span>Xero organisation</span><strong>${escapeHtml(xero.tenantName || "Not linked")}</strong><small>Connect Xero in the admin page to change this.</small></div>`;
     const rows = profile.services.map(s => `<tr data-row data-service="${s.service}">
       ${cell("Service", `<label class="check"><input type="checkbox" name="active" ${s.active ? "checked" : ""}> ${s.service}</label>`)}
-      ${cell("Plan", `<select name="plan" aria-label="${s.service} plan">${options(["Monthly", "Yearly"], s.plan)}</select>`)}
+      ${cell("Plan", `<select class="select" name="plan" aria-label="${s.service} plan">${options(["Monthly", "Yearly"], s.plan)}</select>`)}
       ${cell("Fee (RM)", input("fee", `${s.service} fee in ringgit`, s.fee, 'inputmode="decimal"'))}</tr>`).join("");
     return card("services", "Services and team", `<div class="fields">
       ${field("assignedTo", "Assigned to", team.assignedTo, { list: profile.staff.map(s => ({ value: s.id, label: s.name })), placeholder: "Nobody yet" })}
@@ -150,11 +150,11 @@ const RENDER = {
   owners() {
     const rows = profile.owners.length ? profile.owners : [{}];
     return card("owners", "Directors and shareholders", `${table(["Name", "Role", "IC / passport no.", "Shares %", "Appointed", ""], rows.map(ownerRow).join(""), "owner-rows")}
-      <div class="add-row"><button class="button" type="button" data-add="owner">Add person</button><span id="shares-total" class="muted"></span></div>`);
+      <div class="add-row"><button class="btn" data-variant="outline" type="button" data-add="owner">Add person</button><span id="shares-total" class="muted"></span></div>`);
   },
   banks() {
     return card("banks", "Bank accounts", `${table(["Bank", "Account name", "Account no. (last 4)", "Used for", ""], profile.banks.map(bankRow).join(""), "bank-rows")}
-      <div class="add-row"><button class="button" type="button" data-add="bank">Add bank account</button></div>`,
+      <div class="add-row"><button class="btn" data-variant="outline" type="button" data-add="bank">Add bank account</button></div>`,
       { note: "Used to label bank statements uploaded in Documents. Removing an account keeps the files." });
   },
   login() {
@@ -328,7 +328,7 @@ async function loadOnboarding() {
   items.innerHTML = data.items.length ? data.items.map(item => {
     const status = String(item.status || "todo").toLowerCase();
     const meta = [item.note, item.file_name && `File: ${item.file_name}`, item.updated_at && `Updated: ${shortDate(item.updated_at)}`].filter(Boolean).join("\n");
-    return `<article class="item-row"><div><div class="item-title">${escapeHtml(ITEM_LABELS[item.item_id] || item.item_id)}</div><div class="item-meta">${escapeHtml(meta)}</div></div><div><span class="status-badge ${status === "done" ? "done" : ""}">${escapeHtml(STATUS_LABELS[status] || status.replaceAll("_", " "))}</span>${item.has_file ? `<p><button class="button" data-item-id="${escapeHtml(item.item_id)}" type="button">View file</button></p>` : ""}</div></article>`;
+    return `<article class="item-row"><div><div class="item-title">${escapeHtml(ITEM_LABELS[item.item_id] || item.item_id)}</div><div class="item-meta">${escapeHtml(meta)}</div></div><div><span class="status-badge ${status === "done" ? "done" : ""}">${escapeHtml(STATUS_LABELS[status] || status.replaceAll("_", " "))}</span>${item.has_file ? `<p><button class="btn" data-variant="outline" data-item-id="${escapeHtml(item.item_id)}" type="button">View file</button></p>` : ""}</div></article>`;
   }).join("") : `<p class="muted">No onboarding items recorded.</p>`;
   items.querySelectorAll("[data-item-id]").forEach(button => button.addEventListener("click", () => openFile(button.dataset.itemId, button)));
 }

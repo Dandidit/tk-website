@@ -23,10 +23,10 @@ export function initReviews({ clientId, readOnly, onChange }) {
         <span class="state state-${r.status.toLowerCase()}">${r.status === "Waiting" ? (r.dueOn ? `Review by ${day(r.dueOn)}` : "Waiting") : `${r.status} ${day(r.answeredAt)}`}</span></div>
       ${r.message ? `<p>“${esc(r.message)}”</p>` : ""}
       ${r.comment ? `<p class="muted">Your comment: ${esc(r.comment)}</p>` : ""}
-      <div class="review-actions"><button class="button button-outline" type="button" data-act="file">Open file</button>
-      ${r.status === "Waiting" && !readOnly && rejecting !== r.id ? '<button class="button button-primary" type="button" data-act="accept">Accept</button><button class="button button-outline" type="button" data-act="reject">Reject</button>' : ""}</div>
-      ${rejecting === r.id ? `<form class="review-reject"><label>What needs to change? (required)<textarea rows="3" required></textarea></label>
-        <div class="review-actions"><button class="button button-primary" type="submit">Send rejection</button><button class="button button-outline" type="button" data-act="cancel">Cancel</button></div></form>` : ""}
+      <div class="review-actions"><button class="btn" data-variant="outline" type="button" data-act="file">Open file</button>
+      ${r.status === "Waiting" && !readOnly && rejecting !== r.id ? '<button class="btn" type="button" data-act="accept">Accept</button><button class="btn" data-variant="outline" type="button" data-act="reject">Reject</button>' : ""}</div>
+      ${rejecting === r.id ? `<form class="review-reject"><label>What needs to change? (required)<textarea class="textarea" rows="3" required></textarea></label>
+        <div class="review-actions"><button class="btn" type="submit">Send rejection</button><button class="btn" data-variant="outline" type="button" data-act="cancel">Cancel</button></div></form>` : ""}
     </article>`).join("") : `<section class="card">${emptyState(tab === "open"
       ? { title: "Nothing to review", text: "When TeraKira sends you something to accept, it appears here and we email you." }
       : { title: "Nothing reviewed yet", text: "What you accept or reject is kept here." })}</section>`;

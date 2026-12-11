@@ -12,7 +12,7 @@ const cell = (label, html) => `<td data-label="${label}">${html}</td>`;
 // Malaysian numbers: 012... becomes 6012...
 const whatsapp = (phone, message) => {
   const digits = String(phone).replace(/\D/g, "").replace(/^0/, "60");
-  return digits.length >= 9 ? `<a class="button button-quiet" target="_blank" rel="noopener" href="https://wa.me/${digits}?text=${encodeURIComponent(message)}">WhatsApp</a>` : "";
+  return digits.length >= 9 ? `<a class="btn" data-variant="outline" target="_blank" rel="noopener" href="https://wa.me/${digits}?text=${encodeURIComponent(message)}">WhatsApp</a>` : "";
 };
 
 function render() {
@@ -29,7 +29,7 @@ function render() {
     ${cell("Progress", `${c.done} of ${c.total}`)}
     ${cell("Waiting on", c.completed ? "Done" : c.clientOpen ? `Client · ${c.clientOpen} item${c.clientOpen === 1 ? "" : "s"}` : "TeraKira")}
     ${cell("Started", day(c.started))}
-    ${cell("", `<button class="button button-quiet" type="button" data-open="${c.id}">${c.completed ? "View" : "Open"}</button>`)}</tr>`);
+    ${cell("", `<button class="btn" data-variant="outline" type="button" data-open="${c.id}">${c.completed ? "View" : "Open"}</button>`)}</tr>`);
   $("ob-body").innerHTML = [...invited, ...rows].join("") || '<tr><td colspan="6">Nobody is onboarding yet.</td></tr>';
   renderChecklist();
 }
@@ -40,12 +40,12 @@ function renderChecklist() {
   if (!client) return;
   $("ob-checklist-title").textContent = `${client.name} · checklist`;
   $("ob-remind-actions").innerHTML = client.clientOpen
-    ? `<button class="button button-quiet" type="button" data-remind="${client.id}">Remind by email</button> ${whatsapp(client.phone, "Hi, a reminder from TeraKira: a few onboarding items are still waiting for you.")}` : "";
+    ? `<button class="btn" data-variant="outline" type="button" data-remind="${client.id}">Remind by email</button> ${whatsapp(client.phone, "Hi, a reminder from TeraKira: a few onboarding items are still waiting for you.")}` : "";
   $("ob-items").innerHTML = client.items.map(i => {
     const actions = [];
-    if (i.hasFile) actions.push(`<button class="button button-quiet" type="button" data-file="${i.id}">View file</button>`);
-    if (i.status === "review" || i.status === "team") actions.push(`<button class="button button-primary" type="button" data-accept="${i.id}">${i.status === "team" ? "Mark done" : "Confirm received"}</button>`);
-    if (i.hasFile && i.status === "done") actions.push(`<button class="button button-quiet" type="button" data-ask="${i.id}">Ask again</button>`);
+    if (i.hasFile) actions.push(`<button class="btn" data-variant="outline" type="button" data-file="${i.id}">View file</button>`);
+    if (i.status === "review" || i.status === "team") actions.push(`<button class="btn" type="button" data-accept="${i.id}">${i.status === "team" ? "Mark done" : "Confirm received"}</button>`);
+    if (i.hasFile && i.status === "done") actions.push(`<button class="btn" data-variant="outline" type="button" data-ask="${i.id}">Ask again</button>`);
     return `<tr>${cell("Item", `${esc(i.label)}${i.note ? `<span class="dc-note">${esc(i.note)}</span>` : ""}`)}
       ${cell("Status", `<span class="state ${STATE[i.status] || ""}">${LABELS[i.status] || esc(i.status)}</span>`)}${cell("", actions.join(" "))}</tr>`;
   }).join("");

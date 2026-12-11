@@ -13,7 +13,7 @@ function render() {
   $("sc-body").innerHTML = rows.length ? rows.map(c => `<tr>
       ${cell("Received", esc(day(c.sentAt)))}${cell("Client", esc(c.client))}${cell("Change", esc(c.type))}
       ${cell("Employee", `<strong>${esc(c.employee)}</strong>`)}${cell("Effective", esc(day(c.effectiveOn)))}${cell("Details", esc(c.details) || "—")}
-      ${cell("File", c.fileName ? `<button class="button button-quiet" type="button" data-staff-file="${esc(c.id)}" title="${esc(c.fileName)}">View</button>` : "—")}
+      ${cell("File", c.fileName ? `<button class="btn" data-variant="outline" type="button" data-staff-file="${esc(c.id)}" title="${esc(c.fileName)}">View</button>` : "—")}
     </tr>`).join("") : `<tr><td colspan="7">${changes.length ? "Nothing matches these filters." : "No staff changes reported yet."}</td></tr>`;
 }
 

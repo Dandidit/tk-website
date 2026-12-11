@@ -1,5 +1,4 @@
-import { createAuthClient } from "https://cdn.jsdelivr.net/npm/@neondatabase/auth@0.5.0-beta/+esm";
-
+import { createAuthClient } from "./vendor/neon-auth.js";
 
 // Route auth through this site's own origin (see rewrite in vercel.json) so the
 // session cookie is first-party. Safari/iOS blocks it when set by neon.tech.
@@ -22,8 +21,11 @@ export async function getCurrentUser() {
   return result?.data?.user ?? result?.user ?? null;
 }
 
+// Calls made at the same moment share one session request.
+let pendingSession = null;
 export async function getJWT() {
-  const result = await authClient.getSession();
+  pendingSession ||= authClient.getSession().finally(() => { pendingSession = null; });
+  const result = await pendingSession;
 
   return result?.data?.session?.token ?? null;
 }
