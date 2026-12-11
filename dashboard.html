@@ -18,17 +18,18 @@
   <aside class="sidebar">
     <a class="logo" href="/dashboard.html" aria-label="TeraKira dashboard"><img src="/assets/logo.png" alt=""><span>TeraKira</span></a>
     <nav id="portal-nav" aria-label="Portal navigation">
-      <button class="nav-item active" type="button" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-      <button class="nav-item" type="button" data-view="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>Documents</button>
-      <button class="nav-item" type="button" data-view="reviews"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8"/></svg>For your review<span class="review-badge" id="badge-reviews" hidden></span></button>
-      <button class="nav-item" type="button" data-view="transactions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.5v.1"/></svg>Transactions to explain<span class="review-badge" id="badge-transactions" hidden></span></button>
+      <button class="nav-item active" type="button" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+      <button class="nav-item" type="button" data-view="reviews"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span>For your review</span><span class="review-badge" id="badge-reviews" hidden></span></button>
+      <button class="nav-item nav-sub" type="button" data-view="transactions"><span>Transactions to explain</span><span class="review-badge" id="badge-transactions" hidden></span></button>
+      <button class="nav-item" type="button" data-view="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg><span>Documents</span></button>
       <span class="nav-group">Services</span>
-      <button class="nav-item" type="button" data-view="bookkeeping"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2H6"/><path d="M9 8h6"/></svg>Bookkeeping</button>
-      <button class="nav-item" type="button" data-view="tax"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h1M14 11h1M9 15h1M14 15h1"/></svg>Tax</button>
-      <button class="nav-item" type="button" data-view="payroll"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.5 2.4 3.5 5.2"/></svg>Payroll</button>
-      <button class="nav-item" type="button" data-view="cosec"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>Company Secretary</button>
-      <button class="nav-item" type="button" data-view="esg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l7-7"/></svg>ESG</button>
-      <button class="nav-item nav-bottom" type="button" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile &amp; company</button>
+      <button class="nav-item" type="button" data-view="bookkeeping"><i class="nav-square square-bookkeeping" aria-hidden="true"></i><span>Bookkeeping</span></button>
+      <button class="nav-item" type="button" data-view="tax"><i class="nav-square square-tax" aria-hidden="true"></i><span>Tax</span></button>
+      <button class="nav-item" type="button" data-view="payroll"><i class="nav-square square-payroll" aria-hidden="true"></i><span>Payroll</span></button>
+      <button class="nav-item" type="button" data-view="esg"><i class="nav-square square-esg" aria-hidden="true"></i><span>ESG</span></button>
+      <button class="nav-item" type="button" data-view="cosec"><i class="nav-square square-cosec" aria-hidden="true"></i><span>Company Secretary</span></button>
+      <span class="nav-group">Account</span>
+      <button class="nav-item" type="button" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Profile &amp; company</span></button>
     </nav>
     <button id="mobile-logout" class="logout-icon" type="button" aria-label="Log out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
     <div class="sidebar-user">

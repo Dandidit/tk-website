@@ -24,6 +24,10 @@
   --portal-negative-bg: #fee2e2;
   --portal-warning: #b45309;
   --portal-warning-bg: #fef3c7;
+  --service-bookkeeping: #17703C;
+  --service-tax: #2456D6;
+  --service-payroll: #B45309;
+  --service-esg: #0E7490;
 }
 
 body {

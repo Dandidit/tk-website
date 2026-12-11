@@ -41,10 +41,15 @@ if(isAdmin){
 $("#mobile-logout")?.addEventListener("click",logout);
 
 function switchView(view){
+  if(!document.getElementById(`view-${view}`))return;
   $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   $$(".view").forEach(s=>s.classList.toggle("active",s.id===`view-${view}`));
+  history.replaceState(null,"",`${location.pathname}${location.search}#${view}`);
+  window.scrollTo(0,0);
 }
-$$(".nav-item").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.view)));
+$$(".nav-item[data-view]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.view)));
+document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go){e.preventDefault();switchView(go.dataset.go);}});
+window.addEventListener("hashchange",()=>switchView(location.hash.slice(1)));
 $("#hero-upload").addEventListener("click",()=>switchView("docs"));
 function hideLoader(){const el=$("#page-loader");if(!el||el.classList.contains("done"))return;el.classList.add("done");setTimeout(()=>el.remove(),300);}
 
@@ -346,6 +351,6 @@ if(isAdmin&&!clientId){
   initReviews({clientId,readOnly:isAdmin,onChange:waiting=>{state.reviews=isAdmin?[]:waiting;renderPending();}});
   initQueries({userId:user.id,clientId,readOnly:isAdmin,onChange:open=>{state.openQueries=isAdmin?0:open;renderPending();}});
 }
-if(location.hash&&$(`#view-${location.hash.slice(1)}`))switchView(location.hash.slice(1));
+if(location.hash)switchView(location.hash.slice(1));
 await Promise.all([loadCoreData(),loadXero(),isAdmin?Promise.resolve():loadBankAccounts()]);
 renderUploadForm();
