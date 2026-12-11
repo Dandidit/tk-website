@@ -459,3 +459,5 @@ h2, h3 { font-weight: 700; }
 .file-links { display: grid; justify-items: start; min-width: 0; }
 @media (max-width: 540px) { .file-links { justify-items: end; } }
 .is-admin [data-again] { display: none; }
+.activity-copy, .hero-copy { min-width: 0; overflow-wrap: anywhere; }
+.deadline-list li > span:last-child { min-width: 0; overflow-wrap: anywhere; }

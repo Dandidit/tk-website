@@ -41,9 +41,11 @@ export function initStaffChanges({ root, userId, onFileSent }) {
     status.textContent = "Sending…";
     try {
       const blob = file ? await uploadPrivate(`bank-statements/${userId}/staff-`, file) : null;
-      await apiFetch(API, { method: "POST", body: JSON.stringify({ ...data, fileName: file?.name, filePath: blob?.pathname }) });
+      const saved = await apiFetch(API, { method: "POST", body: JSON.stringify({ ...data, fileName: file?.name, filePath: blob?.pathname }) });
       form.reset();
-      status.textContent = "Sent to your payroll specialist.";
+      status.textContent = saved.notified === false
+        ? "Saved, but we couldn't email your payroll specialist. Please let them know."
+        : "Sent to your payroll specialist.";
       // The attachment is also filed under Documents, which is where TeraKira opens it.
       if (blob) {
         try {

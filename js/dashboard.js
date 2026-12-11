@@ -86,6 +86,7 @@ async function loadCoreData(){
   if(results[2].status==="fulfilled")state.clients=Array.isArray(results[2].value)?results[2].value:[];
   if(results[3].status==="fulfilled")state.statements=Array.isArray(results[3].value)?results[3].value:[];else console.warn("Statements:",results[3].reason);
   if(clientId){const c=state.clients.find(x=>x.id===clientId);$("#client-banner").hidden=false;$("#client-banner-text").textContent=`Viewing client: ${c?(c.name||c.email):"Unknown client"}`;}
+  state.coreLoaded=true;
   cacheSet("core",{onboarding:state.onboarding,events:state.events,clients:state.clients,statements:state.statements});
   renderCore();
 }
@@ -162,7 +163,7 @@ function renderQueryNotice(){
   $$("[data-query-notice]").forEach(el=>{el.hidden=!n;el.querySelector("span").textContent=`${n} bank transaction${n===1?" needs":"s need"} your answer before we can finish your books.`;});
 }
 function renderNewClient(){
-  const fresh=!isAdmin&&isNewClient({completed:!!state.onboarding?.completed,events:state.events,statements:state.statements,reviews:state.reviews,filings:state.filings,failed:!!state.loadFailed});
+  const fresh=!isAdmin&&state.coreLoaded&&isNewClient({completed:!!state.onboarding?.completed,events:state.events,statements:state.statements,reviews:state.reviews,filings:state.filings,failed:!!state.loadFailed});
   $("#getting-started").hidden=!fresh;
   $("#calendar-empty").hidden=!fresh;$("#calendar-body").hidden=fresh;$("#calendar-controls").hidden=fresh;
   const S=getOnboardingState();
@@ -237,7 +238,7 @@ function renderProfit(data){
 function setXeroState(text,error=false){const el=$("#xero-state");el.innerHTML=`<i></i>${escapeHtml(text)}`;el.classList.toggle("error",error);}
 async function loadXero(){
   if(user.role==="admin"){
-    setXeroState("Admin account",true);$("#cash-caption").textContent="Open a client account to view its financial data.";$("#invoice-caption").textContent="This admin account has no client organisation mapping.";$("#profit-chart").innerHTML='<div class="chart-empty">Open a client account to view its Xero financial data.</div>';return;
+    setXeroState("Admin account",true);$("#cash-balance").textContent="—";$("#invoice-total").textContent="—";$("#cash-caption").textContent="Open a client account to view its financial data.";$("#invoice-caption").textContent="This admin account has no client organisation mapping.";$("#profit-chart").innerHTML='<div class="chart-empty">Open a client account to view its Xero financial data.</div>';return;
   }
   try{
     const data=await apiFetch("/api/xero?action=dashboard");cacheSet("xero",data);applyXero(data);
@@ -378,7 +379,7 @@ $("#ru-input").addEventListener("change",async()=>{
 });
 
 const cachedCore=cacheGet("core");
-if(cachedCore){Object.assign(state,cachedCore);renderCore();}
+if(cachedCore){Object.assign(state,cachedCore,{coreLoaded:true});renderCore();}
 // An admin only has documents to review when viewing a particular client.
 if(isAdmin&&!clientId){
   $$('.nav-item[data-view="reviews"],.nav-item[data-view="transactions"]').forEach(b=>b.hidden=true);
