@@ -64,31 +64,85 @@
     </section>
 
     <section class="view" id="view-clients">
-      <div class="page-heading"><div><h1>Clients</h1><p class="subheading">Browse registered clients and their uploaded documents.</p></div></div>
+      <div class="page-heading"><div><h1>Clients</h1><p class="subheading">Everyone using the client portal.</p></div></div>
       <section class="documents-panel">
         <div class="panel-heading">
-          <div><h2>All client files</h2><p id="result-summary">Loading documents…</p></div>
+          <div><h2>All clients</h2><p id="result-summary">Loading clients…</p></div>
           <button class="button button-quiet" id="refresh-button" type="button">Refresh</button>
         </div>
-        <label class="search-box">
-          <span aria-hidden="true">⌕</span>
-          <input id="search-input" type="search" placeholder="Search client name, email, or filename…" autocomplete="off">
-        </label>
+        <div class="filter-row">
+          <label>Search<input id="search-input" type="search" placeholder="Name, email, service or Xero" autocomplete="off"></label>
+          <label>Assigned to<select id="cl-who"><option value="">Anyone</option></select></label>
+          <label>Status<select id="cl-status"><option value="">All statuses</option><option>Active</option><option>Onboarding</option></select></label>
+        </div>
         <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
-        <div id="client-list" class="client-list"><div class="sk sk-block" style="height:60px"></div><div class="sk sk-block" style="height:60px"></div><div class="sk sk-block" style="height:60px"></div></div>
+        <div class="table-wrap"><table class="overview-table stack-table">
+          <thead><tr><th>Client</th><th>Services</th><th>Assigned to</th><th>Xero organisation</th><th>Client to-dos</th><th>Status</th><th></th></tr></thead>
+          <tbody id="client-body"><tr><td colspan="7">Loading…</td></tr></tbody>
+        </table></div>
       </section>
     </section>
-
     <section class="view" id="view-work">
-      <div class="page-heading"><div><h1>Client work</h1><p class="subheading">Track work items in progress across all clients.</p></div></div>
-      <p class="muted">Coming soon.</p>
+      <div class="page-heading"><div><h1>Client work</h1><p class="subheading">Update each client's progress. Whatever you set here is what the client sees on their service pages.</p></div></div>
+      <section class="documents-panel">
+        <div class="filter-row"><label>Client<select id="wk-client"><option value="">Choose a client</option></select></label></div>
+        <p id="wk-message" class="muted" role="status"></p>
+      </section>
+      <div id="wk-sections" hidden>
+        <p><a class="text-link" id="wk-profile" href="/profile.html">Open client profile</a></p>
+        <section class="documents-panel" style="margin-top:16px">
+          <div class="panel-heading"><div><h2>Bookkeeping · monthly books</h2><p>Accepting the management report marks the month Done.</p></div><button class="button button-quiet" type="button" data-add-work="books">Add month</button></div>
+          <div id="wk-books"></div>
+        </section>
+        <section class="documents-panel" style="margin-top:16px">
+          <div class="panel-heading"><div><h2>Tax · filings and payments</h2><p>Due dates also appear in the client's calendar.</p></div><button class="button button-quiet" type="button" data-add-work="filing">Add filing</button></div>
+          <div id="wk-filing"></div>
+        </section>
+        <section class="documents-panel" style="margin-top:16px">
+          <div class="panel-heading"><div><h2>Payroll · monthly runs</h2><p></p></div><button class="button button-quiet" type="button" data-add-work="payroll">Add month</button></div>
+          <div id="wk-payroll"></div>
+        </section>
+        <section class="documents-panel" style="margin-top:16px">
+          <div class="panel-heading"><div><h2>EPF, SOCSO, EIS and PCB</h2><p></p></div><button class="button button-quiet" type="button" data-add-work="statutory">Add month</button></div>
+          <div id="wk-statutory"></div>
+        </section>
+      </div>
     </section>
-
     <section class="view" id="view-onboarding">
-      <div class="page-heading"><div><h1>Onboarding</h1><p class="subheading">Monitor new client onboarding progress.</p></div></div>
-      <p class="muted">Coming soon.</p>
+      <div class="page-heading"><div><h1>Onboarding</h1><p class="subheading">Invite new clients and track what they still need to send.</p></div></div>
+      <section class="documents-panel">
+        <div class="panel-heading"><h2>In onboarding</h2></div>
+        <div class="table-wrap"><table class="overview-table stack-table">
+          <thead><tr><th>Client</th><th>Services</th><th>Progress</th><th>Waiting on</th><th>Started</th><th></th></tr></thead>
+          <tbody id="ob-body"><tr><td colspan="6">Loading…</td></tr></tbody>
+        </table></div>
+      </section>
+      <section class="documents-panel" id="ob-checklist" style="margin-top:16px" hidden>
+        <div class="panel-heading"><h2 id="ob-checklist-title"></h2><span id="ob-remind-actions"></span></div>
+        <div class="table-wrap"><table class="overview-table stack-table">
+          <thead><tr><th>Item</th><th>Status</th><th></th></tr></thead>
+          <tbody id="ob-items"></tbody>
+        </table></div>
+      </section>
+      <section class="documents-panel" style="margin-top:16px">
+        <div class="panel-heading"><div><h2>Invite a new client</h2><p>They get an email with a link to create their account.</p></div></div>
+        <form id="ob-form" class="filter-row">
+          <label>Company name<input name="companyName" required maxlength="200"></label>
+          <label>Contact person<input name="contactName" required maxlength="200"></label>
+          <label>Email<input name="email" type="email" required></label>
+          <label>WhatsApp number<input name="phone" type="tel" maxlength="50" placeholder="012 345 6789"></label>
+          <label>Assign to<select name="assignedTo" id="ob-f-staff"></select></label>
+          <label>Fee (RM)<input name="fee" inputmode="decimal"></label>
+          <fieldset class="wide service-checks"><legend>Services</legend>
+            <label><input type="checkbox" name="services" value="Bookkeeping"> Bookkeeping</label>
+            <label><input type="checkbox" name="services" value="Tax"> Tax</label>
+            <label><input type="checkbox" name="services" value="Payroll"> Payroll</label>
+            <label><input type="checkbox" name="services" value="ESG"> ESG</label>
+          </fieldset>
+          <div class="wide"><button class="button button-primary" type="submit">Send invitation</button> <span id="ob-message" class="muted" role="status"></span></div>
+        </form>
+      </section>
     </section>
-
     <section class="view" id="view-documents">
       <div class="page-heading"><div><h1>Documents</h1><p class="subheading">Every file uploaded by every client. Start with “Needs action”, narrow down with the filters, and set the status — clients see it in their portal.</p></div></div>
       <section class="documents-panel">
@@ -126,10 +180,31 @@
     </section>
 
     <section class="view" id="view-reviews">
-      <div class="page-heading"><div><h1>Client reviews</h1><p class="subheading">Collect and manage feedback from clients.</p></div></div>
-      <p class="muted">Coming soon.</p>
+      <div class="page-heading"><div><h1>Client reviews</h1><p class="subheading">Send documents to clients to accept or reject. Rejections come back here with the client's comment.</p></div></div>
+      <section class="documents-panel">
+        <div class="panel-heading"><h2>Send a document for review</h2></div>
+        <form id="rv-form" class="filter-row">
+          <label>Client<select id="rv-f-client" required></select></label>
+          <label>Service<select id="rv-f-service"><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
+          <label>Review by<input id="rv-f-due" type="date"></label>
+          <label class="wide">Document<input id="rv-f-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv,.docx,.zip" required></label>
+          <label class="wide">Message to client<input id="rv-f-message" type="text" maxlength="2000" placeholder="e.g. Please check the overtime before we pay staff."></label>
+          <div class="wide"><button class="button button-primary" type="submit">Send for review</button> <span id="rv-message" class="muted" role="status"></span></div>
+        </form>
+      </section>
+      <section class="documents-panel" style="margin-top:16px">
+        <div class="panel-heading"><h2>Sent for review</h2></div>
+        <div class="filter-row">
+          <label>Search<input id="rv-q" type="search" placeholder="Document or client"></label>
+          <label>Status<select id="rv-status"><option value="">All statuses</option><option>Waiting</option><option>Rejected</option><option>Accepted</option></select></label>
+          <label>Service<select id="rv-service"><option value="">All services</option><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
+        </div>
+        <div class="table-wrap"><table class="overview-table stack-table">
+          <thead><tr><th>Document</th><th>Client</th><th>Service</th><th>Sent</th><th>Due / answered</th><th>Status</th><th></th></tr></thead>
+          <tbody id="rv-body"><tr><td colspan="7">Loading…</td></tr></tbody>
+        </table></div>
+      </section>
     </section>
-
     <section class="view" id="view-deadlines">
       <div class="page-heading"><div><h1>Deadlines</h1><p class="subheading">Everything you add here appears in the client's calendar. Reminder emails go to the client and the team until it is marked done.</p></div></div>
       <section class="documents-panel">
@@ -162,10 +237,43 @@
     </section>
 
     <section class="view" id="view-transactions">
-      <div class="page-heading"><div><h1>Unrecognised transactions</h1><p class="subheading">Transactions from Xero that need to be categorised.</p></div></div>
-      <p class="muted">Coming soon.</p>
+      <div class="page-heading"><div><h1>Unrecognised transactions</h1><p class="subheading">Upload a CSV of bank lines you can't match. The client answers in their portal.</p></div></div>
+      <section class="documents-panel">
+        <div class="panel-heading"><h2>Send to a client</h2></div>
+        <form id="tq-form">
+          <div class="filter-row">
+            <label>Client<select id="tq-f-client" required></select></label>
+            <label>Bank account<input id="tq-f-bank" list="tq-banks" required maxlength="120" placeholder="e.g. Maybank current"><datalist id="tq-banks"></datalist></label>
+            <label>Statement month<input id="tq-f-month" type="month" required></label>
+            <label>Answer by<input id="tq-f-due" type="date"></label>
+            <label class="wide">CSV file (columns: Date, Description, Amount)<input id="tq-f-file" type="file" accept=".csv,text/csv"></label>
+          </div>
+          <div id="tq-preview" hidden>
+            <p id="tq-preview-summary" class="muted"></p>
+            <div class="table-wrap"><table class="overview-table stack-table">
+              <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Note to client (optional)</th></tr></thead>
+              <tbody id="tq-preview-body"></tbody>
+            </table></div>
+            <p><button class="button button-primary" id="tq-send" type="submit">Send to client</button></p>
+          </div>
+          <p id="tq-message" class="muted" role="status"></p>
+        </form>
+      </section>
+      <section class="documents-panel" style="margin-top:16px">
+        <div class="panel-heading"><h2>Sent</h2></div>
+        <div class="table-wrap"><table class="overview-table stack-table">
+          <thead><tr><th>Client</th><th>Statement</th><th>Sent</th><th>Answered</th><th>Accepted</th><th>Status</th><th></th></tr></thead>
+          <tbody id="tq-body"><tr><td colspan="7">Loading…</td></tr></tbody>
+        </table></div>
+      </section>
+      <section class="documents-panel" id="tq-answers" style="margin-top:16px" hidden>
+        <div class="panel-heading"><div><h2>Answers to review</h2><p id="tq-answers-title"></p></div></div>
+        <div class="table-wrap"><table class="overview-table stack-table">
+          <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Client's answer</th><th></th></tr></thead>
+          <tbody id="tq-answers-body"></tbody>
+        </table></div>
+      </section>
     </section>
-
     <section class="view" id="view-xero">
       <div class="page-heading"><div><h1>Xero</h1><p class="subheading">Manage TeraKira's shared Xero connection and assign organisations to clients.</p></div></div>
       <section class="xero-panel" aria-labelledby="xero-title">

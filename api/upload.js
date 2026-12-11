@@ -1,6 +1,6 @@
 import { handleUpload } from "@vercel/blob/client";
 import { requireAuth } from "../lib/auth.js";
-import { statementPrefix, onboardingPrefix, isOwnedBlob } from "../lib/blob-paths.js";
+import { statementPrefix, onboardingPrefix, isOwnedBlob, blobPathname } from "../lib/blob-paths.js";
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
 
@@ -32,7 +32,10 @@ export default async function handler(req, res) {
       token: process.env.BLOB_READ_WRITE_TOKEN,
 
       onBeforeGenerateToken: async (pathname) => {
+        // Admins also upload documents for a client to review.
+        const reviewUpload = user.role === "admin" && /^reviews\/[0-9a-f-]{36}\//i.test(blobPathname(pathname) || "");
         if (
+          !reviewUpload &&
           !isOwnedBlob(pathname, statementPrefix(user.id)) &&
           !isOwnedBlob(pathname, onboardingPrefix(user.id))
         ) {

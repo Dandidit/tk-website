@@ -168,3 +168,25 @@ footer { padding: 18px 4px; color: var(--muted); font-size: 12px; text-align: ce
 .table-pager { margin: 16px 0 0; }
 .table-pager > span:last-child { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .table-pager label { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; }
+
+.state { font-weight: 700; white-space: nowrap; color: #5A6475; }
+.state-active, .state-accepted { color: #17703C; }
+.state-onboarding { color: #2456D6; }
+.state-waiting { color: #B45309; }
+.state-rejected { color: #B91C1C; }
+/* On phones each table row becomes a card with a label above every value. */
+@media (max-width: 700px) {
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; box-sizing: border-box; }
+  .stack-table thead { display: none; }
+  .stack-table tr { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .stack-table td { padding: 5px 0; border: 0; overflow-wrap: anywhere; }
+  .stack-table td[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+}
+#tq-answers-body [data-receipt] { margin-left: 8px; }
+.service-checks { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; border: 0; }
+.service-checks legend { margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.filter-row .service-checks label { flex-direction: row; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; color: var(--ink); }
+.filter-row .service-checks input { width: 18px; min-height: 18px; accent-color: #17703C; }
+.work-row { padding: 14px 0; border-top: 1px solid var(--line); }
+.work-row .filter-row { margin-bottom: 10px; }
+.work-row p .button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

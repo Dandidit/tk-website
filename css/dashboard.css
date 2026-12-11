@@ -375,3 +375,23 @@ h2, h3 { font-weight: 700; }
   .metric-value { font-size: 20px; }
   .document-table { min-width: 620px; }
 }
+
+/* For your review */
+.review-badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #B45309; color: #fff; font-size: 12px; text-align: center; }
+.review-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.review-tabs [aria-pressed="true"] { background: #0B1830; border-color: #0B1830; color: #fff; }
+.review-card { margin-bottom: 12px; overflow-wrap: anywhere; }
+.review-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.review-head small { display: block; margin-top: 2px; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.review-reject label { display: block; margin-top: 12px; font-weight: 700; font-size: 14px; }
+.review-reject textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px; border: 1px solid #CFCABD; border-radius: 10px; font: inherit; font-size: 16px; }
+.state { font-size: 13px; font-weight: 700; color: #5A6475; }
+.state-accepted { color: #17703C; }
+.state-waiting { color: #B45309; }
+.state-rejected { color: #B91C1C; }
+.query-batch { margin: 20px 0 10px; font-size: 16px; }
+.query-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.query-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; font-weight: 700; }
+.query-form select, .query-form input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 10px; border: 1px solid #CFCABD; border-radius: 10px; background: #fff; font: inherit; font-size: 16px; }
+.query-form .review-actions { grid-column: 1 / -1; margin-top: 0; }

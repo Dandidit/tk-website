@@ -1,6 +1,11 @@
 import { getAppUser, logout } from "./auth-guard.js";
 import { getJWT } from "./auth.js";
 import { apiFetch } from "./api.js";
+import { initClients, loadClients } from "./admin-clients.js";
+import { initReviews } from "./admin-reviews.js";
+import { initQueries } from "./admin-queries.js";
+import { initOnboarding } from "./admin-onboarding.js";
+import { initWork } from "./admin-work.js";
 
 const user = await getAppUser();
 if (!user) throw new Error("Authentication required");
@@ -26,8 +31,6 @@ function switchView(view) {
 document.querySelectorAll(".nav-item[data-view]").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
 document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) switchView(b.dataset.goto); });
 
-const list = document.getElementById("client-list");
-const searchInput = document.getElementById("search-input");
 const statusMessage = document.getElementById("status-message");
 const refreshButton = document.getElementById("refresh-button");
 let allStatements = [];
@@ -41,19 +44,6 @@ function formatDate(value) {
   if (!value) return "Date unavailable";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
-}
-function formatSize(value) {
-  const bytes = Number(value);
-  if (!Number.isFinite(bytes) || bytes <= 0) return "Size unavailable";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-function parseStatus(statement) {
-  const raw = String(statement.parse_status || "pending").toLowerCase();
-  if (["completed", "complete", "success", "parsed", "succeeded"].includes(raw)) return { label: "Parsed", css: "done" };
-  if (["failed", "error"].includes(raw)) return { label: "Failed", css: "pending" };
-  return { label: raw === "pending" ? "Pending" : raw.replaceAll("_", " "), css: "pending" };
 }
 
 let deadlines = [];
@@ -160,117 +150,8 @@ function renderOverview() {
   badge.hidden = !pending;
   renderNextWeeks();
   document.getElementById("needs-action-body").innerHTML = groups.size
-    ? [...groups.values()].map(g => `<tr><td><strong>${escapeHtml(g.name)}</strong></td><td>${g.count} file${g.count === 1 ? "" : "s"} waiting to be checked · oldest uploaded ${escapeHtml(formatDate(g.oldest))}</td><td>Bookkeeping</td><td>—</td><td><button class="button button-quiet" type="button" data-goto="clients">Open</button></td></tr>`).join("")
+    ? [...groups.values()].map(g => `<tr><td><strong>${escapeHtml(g.name)}</strong></td><td>${g.count} file${g.count === 1 ? "" : "s"} waiting to be checked · oldest uploaded ${escapeHtml(formatDate(g.oldest))}</td><td>Bookkeeping</td><td>—</td><td><button class="button button-quiet" type="button" data-goto="documents">Open</button></td></tr>`).join("")
     : '<tr><td colspan="5">Nothing needs action.</td></tr>';
-}
-
-function render() {
-  const query = searchInput.value.trim().toLowerCase();
-  const filtered = allStatements.filter(statement => [
-    statement.user_name, statement.user_email, statement.original_filename,
-    statement.bank_code, statement.parse_status
-  ].some(value => String(value ?? "").toLowerCase().includes(query)));
-
-  const groups = new Map();
-  for (const statement of filtered) {
-    const key = String(statement.user_id ?? statement.user_email ?? "unknown");
-    if (!groups.has(key)) {
-      groups.set(key, {
-        id: key,
-        name: statement.user_name || "Unnamed client",
-        email: statement.user_email || "No email available",
-        documents: [],
-        canSchedule: Boolean(statement.user_id)
-      });
-    }
-    groups.get(key).canSchedule = groups.get(key).canSchedule && Boolean(statement.user_id);
-    groups.get(key).documents.push(statement);
-  }
-
-  renderOverview();
-  document.getElementById("result-summary").textContent = query
-    ? `${filtered.length} matching document${filtered.length === 1 ? "" : "s"} across ${groups.size} client${groups.size === 1 ? "" : "s"}`
-    : `${allStatements.length} document${allStatements.length === 1 ? "" : "s"} across ${groups.size} client${groups.size === 1 ? "" : "s"}`;
-
-  if (!groups.size) {
-    list.innerHTML = `<div class="empty-state">${allStatements.length ? "No clients or documents match your search." : "No client documents have been uploaded yet."}</div>`;
-    return;
-  }
-
-  list.innerHTML = [...groups.values()].map((client, index) => `
-    <details class="client-card" ${query || index === 0 ? "open" : ""}>
-      <summary>
-        <span class="client-info"><span class="client-name">${escapeHtml(client.name)}</span><span class="client-email">${escapeHtml(client.email)}</span></span>
-        <span class="client-meta"><span class="doc-count">${client.documents.length} file${client.documents.length === 1 ? "" : "s"}</span><button class="button button-quiet view-profile" type="button" data-client-id="${escapeHtml(client.id)}">View profile</button><a class="button open-dashboard" href="/dashboard.html?client=${encodeURIComponent(client.id)}" ${client.canSchedule ? "" : "hidden"}>Open dashboard</a></span>
-      </summary>
-      <div class="document-list">
-        ${client.documents.map(statement => {
-          const status = parseStatus(statement);
-          return `
-            <article class="document-row">
-              <div class="document-main">
-                <span class="file-icon" aria-hidden="true">FILE</span>
-                <div>
-                  <span class="document-name">${escapeHtml(statement.original_filename || "Untitled document")}</span>
-                  <div class="document-sub">
-                    <span>${escapeHtml(statement.bank_code || "Bank statement")}</span>
-                    <span>${escapeHtml(formatDate(statement.created_at))}</span>
-                    <span>${escapeHtml(formatSize(statement.file_size))}</span>
-                    <span class="status-pill ${status.css}">${escapeHtml(status.label)}</span>
-                    ${statement.reconciliation_published ? '<span class="status-pill done">Published</span>' : ""}
-                  </div>
-                </div>
-              </div>
-              <div class="document-actions"><button class="button button-quiet view-file" type="button" data-id="${escapeHtml(statement.id)}">View document</button></div>
-            </article>`;
-        }).join("")}
-      </div>
-    </details>`).join("");
-
-  list.querySelectorAll(".view-file").forEach(button => {
-    button.addEventListener("click", () => openDocument(button.dataset.id, button));
-  });
-  list.querySelectorAll(".open-dashboard").forEach(a => a.addEventListener("click", event => event.stopPropagation()));
-  list.querySelectorAll(".view-profile").forEach(button => {
-    button.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      window.location.href = `/profile.html?userId=${encodeURIComponent(button.dataset.clientId)}`;
-      console.log("Client ID:", button.dataset.clientId);
-    });
-  });
-}
-
-async function openDocument(id, button) {
-  const originalText = button.textContent;
-  button.disabled = true;
-  button.textContent = "Opening…";
-  // Open the tab synchronously, while the click still counts as a user gesture.
-  const win = window.open("", "_blank");
-  try {
-    if (!win) throw new Error("Your browser blocked the document window. Allow pop-ups and try again.");
-    win.opener = null;
-    const token = await getJWT();
-    if (!token) throw new Error("Your session has expired. Please sign in again.");
-    const response = await fetch(`/api/client?action=onboarding-file&id=${encodeURIComponent(id)}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!response.ok) {
-      const result = await response.json().catch(() => ({}));
-      throw new Error(result.error || "Unable to open this document.");
-    }
-    const fileBlob = await response.blob();
-    const fileUrl = URL.createObjectURL(fileBlob);
-    win.location.href = fileUrl;
-    setTimeout(() => URL.revokeObjectURL(fileUrl), 60_000);
-  } catch (error) {
-    if (win && !win.closed) win.close();
-    statusMessage.textContent = error.message || "Unable to open this document.";
-    statusMessage.classList.add("error");
-  } finally {
-    button.disabled = false;
-    button.textContent = originalText;
-  }
 }
 
 async function loadDocuments() {
@@ -282,12 +163,11 @@ async function loadDocuments() {
     if (!Array.isArray(result)) throw new Error("Unexpected response from the documents API.");
     allStatements = result;
     statusMessage.textContent = "";
-    render();
+    renderOverview();
     renderDocs();
   } catch (error) {
     statusMessage.textContent = error.message || "Could not load client documents.";
     statusMessage.classList.add("error");
-    list.innerHTML = `<div class="empty-state">Documents could not be loaded. Please refresh and try again.</div>`;
   } finally {
     refreshButton.disabled = false;
   }
@@ -368,10 +248,13 @@ $d("dc-d-save").addEventListener("click", async () => {
   } catch (err) { $d("dc-d-msg").textContent = err.message || "Could not save."; syncDialog(); }
 });
 
-searchInput.addEventListener("input", render);
-refreshButton.addEventListener("click", async () => {
-  await loadDocuments();
-});
+refreshButton.addEventListener("click", () => loadClients());
+// Onboarding runs first because it turns accepted invitations into clients.
+initOnboarding().then(initClients).then(clients => { initReviews(clients); initQueries(clients); initWork(clients); });
+if (location.hash) {
+  const view = location.hash.slice(1);
+  if (document.getElementById(`view-${view}`)) switchView(view);
+}
 await loadDocuments();
 
 

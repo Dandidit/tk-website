@@ -1,6 +1,9 @@
 import { getAppUser, logout } from "./auth-guard.js";
 import { apiFetch } from "./api.js";
 import { getJWT } from "./auth.js";
+import { initReviews } from "./dashboard-reviews.js";
+import { initQueries } from "./dashboard-queries.js";
+import { initWork } from "./dashboard-work.js";
 import { ITEMS, ID_ORDER, SETTLED, status as itemStatus, stats as itemStats } from "./onboarding-model.js";
 
 const $ = selector => document.querySelector(selector);
@@ -8,7 +11,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const user = await getAppUser();
 if (!user) throw new Error("Authentication required");
 
-const state = { onboarding:null, events:[], clients:[], selected:null,off:{}, statements:[], month:new Date(new Date().getFullYear(),new Date().getMonth(),1), documentFilter:"all", documentClientFilter:"all" };
+const state = { onboarding:null, events:[], clients:[], selected:null,off:{}, statements:[], month:new Date(new Date().getFullYear(),new Date().getMonth(),1), documentFilter:"all", documentClientFilter:"all", reviews:[], openQueries:0, filings:[] };
 const isAdmin = user.role === "admin";
 const clientId = isAdmin ? new URLSearchParams(location.search).get("client") : null;
 const TYPE_LABEL = {bookkeeping:"Bookkeeping",appointment:"Appointment",adhoc:"Ad hoc upload",reminder:"Reminder",deadline:"Deadline"};
@@ -66,7 +69,8 @@ async function loadCoreData(){
   renderCore();
 }
 function calendarItems(){
-  const out=[];
+  // Tax filings recorded under Client work show up as deadlines.
+  const out=state.filings.map(f=>({date:f.dueOn,type:"deadline",ev:{id:f.id,type:"deadline",title:f.title},label:f.title,done:["Filed","Paid"].includes(f.status)}));
   for(const e of state.events){
     if(e.status==="cancelled")continue;
     const date=String(e.event_date).slice(0,10);
@@ -117,7 +121,9 @@ function getOnboardingTasks(){
 function renderPending(){
   const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs",eventId:i.ev.id}:{text:"View",day:i.date}}));
   const pending=getOnboardingTasks().slice(0,3).map(t=>({...t,action:{text:"Open",href:"/onboarding.html"}}));
-  const entries=[...pending,...upcoming].slice(0,5);$("#pending-count").textContent=entries.length;
+  const toReview=state.reviews.map(r=>({title:`Review: ${r.fileName}`,detail:r.dueOn?`Review by ${dayLabel(r.dueOn)}`:"Waiting for your answer",action:{text:"Review",view:"reviews"}}));
+  if(state.openQueries)toReview.push({title:`Explain ${state.openQueries} bank transaction${state.openQueries===1?"":"s"}`,detail:"Your bookkeeper needs your help",action:{text:"Answer",view:"transactions"}});
+  const entries=[...toReview,...pending,...upcoming].slice(0,5);$("#pending-count").textContent=entries.length;
   $("#hero-title").textContent=entries.length?`${entries.length} ${entries.length===1?"thing needs":"things need"} your attention`:"You’re all caught up";
   $("#hero-next").textContent=entries.length?`Next: ${entries[0].title} · ${entries[0].detail}`:"Nothing is waiting on you. We’ll add requests here when we need something.";
   $("#pending-list").innerHTML=entries.length?entries.map((x,n)=>`<div class="todo-item"><div class="activity-copy"><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>${x.action.href?`<a class="button button-outline todo-action" href="${x.action.href}">${x.action.text}</a>`:`<button type="button" class="button button-outline todo-action" data-todo="${n}">${x.action.text}</button>`}</div>`).join(""):'<p class="muted">You’re all caught up. No pending tasks or upcoming appointments.</p>';
@@ -331,5 +337,15 @@ $("#ru-input").addEventListener("change",async()=>{
 
 const cachedCore=cacheGet("core");
 if(cachedCore){Object.assign(state,cachedCore);renderCore();}
+// An admin only has documents to review when viewing a particular client.
+if(isAdmin&&!clientId){
+  $$('.nav-item[data-view="reviews"],.nav-item[data-view="transactions"]').forEach(b=>b.hidden=true);
+  $$("[data-work-root]").forEach(el=>el.innerHTML='<p class="muted">Open a client from the admin page to see their records, or edit them under Client work.</p>');
+}else{
+  initWork({userId:clientId||user.id,onFilings:filings=>{state.filings=filings;renderCalendar();renderPending();}});
+  initReviews({clientId,readOnly:isAdmin,onChange:waiting=>{state.reviews=isAdmin?[]:waiting;renderPending();}});
+  initQueries({userId:user.id,clientId,readOnly:isAdmin,onChange:open=>{state.openQueries=isAdmin?0:open;renderPending();}});
+}
+if(location.hash&&$(`#view-${location.hash.slice(1)}`))switchView(location.hash.slice(1));
 await Promise.all([loadCoreData(),loadXero(),isAdmin?Promise.resolve():loadBankAccounts()]);
 renderUploadForm();
