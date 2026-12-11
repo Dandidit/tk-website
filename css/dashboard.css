@@ -458,3 +458,4 @@ h2, h3 { font-weight: 700; }
 @media (max-width: 540px) { .document-table .empty-cell { text-align: left; } }
 .file-links { display: grid; justify-items: start; min-width: 0; }
 @media (max-width: 540px) { .file-links { justify-items: end; } }
+.is-admin [data-again] { display: none; }
