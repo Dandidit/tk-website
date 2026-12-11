@@ -134,10 +134,9 @@ async function initDeadlines() {
 initDeadlines().catch(err => { document.getElementById("dl-body").innerHTML = `<tr><td colspan="7">${escapeHtml(err.message || "Could not load deadlines.")}</td></tr>`; });
 
 function renderOverview() {
-  const done = ["completed", "complete", "success", "parsed", "succeeded"];
   const groups = new Map();
   for (const s of allStatements) {
-    if (done.includes(String(s.parse_status || "pending").toLowerCase())) continue;
+    if (s.doc_status !== "Received") continue;
     const key = String(s.user_id ?? s.user_email ?? "unknown");
     if (!groups.has(key)) groups.set(key, { name: s.user_name || s.user_email || "Unnamed client", count: 0, oldest: s.created_at });
     const g = groups.get(key);
