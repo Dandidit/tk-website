@@ -276,8 +276,13 @@ function renderUploadForm(){
 ["#upload-service","#upload-type","#upload-bank"].forEach(s=>$(s).addEventListener("change",renderUploadForm));
 $("#upload-service").addEventListener("change",()=>{$("#upload-type").value="";renderUploadForm();});
 $("#upload-event").addEventListener("change",applyEventPreset);
+function showUploadingFor(){
+  const ev=state.events.find(e=>e.id===$("#upload-event").value);
+  $("#uploading-for").hidden=!ev;if(ev)$("#uploading-for strong").textContent=`${eventTitle(ev)} (due ${dayLabel(ev.event_date)})`;
+}
 function applyEventPreset(){
   const ev=state.events.find(e=>e.id===$("#upload-event").value);
+  showUploadingFor();
   if(ev?.type==="bookkeeping"){
     $("#upload-service").value="Bookkeeping";renderUploadForm();$("#upload-type").value="Bank statement";renderUploadForm();
     if(ev.period){document.querySelector('input[name=cover][value=month]').checked=true;$("#upload-month").value=String(ev.period).slice(0,7);}
@@ -288,7 +293,7 @@ function renderUploadOptions(){
   const open=state.events.filter(e=>["bookkeeping","adhoc"].includes(e.type)&&!e.submitted_at&&e.status!=="cancelled").sort((a,b)=>String(a.event_date).localeCompare(String(b.event_date))).filter((e,n,all)=>all.findIndex(x=>(x.series_id||x.id)===(e.series_id||e.id))===n);
   const cur=sel.value;
   sel.innerHTML='<option value="">Not for a specific request</option>'+open.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(eventTitle(e))} (due ${escapeHtml(dayLabel(e.event_date))})</option>`).join("");
-  sel.value=open.some(e=>e.id===cur)?cur:"";
+  sel.value=open.some(e=>e.id===cur)?cur:"";showUploadingFor();
   $("#upload-event-wrap").hidden=!open.length;
 }
 function filteredDocs(){
@@ -308,10 +313,11 @@ function renderDocuments(){
   const filtered=docs.q||docs.service||docs.type||docs.status||docs.from||docs.to;
   $("#doc-clear").hidden=!filtered;
   $("#doc-count").textContent=!list.length?"0 results":list.length>PAGE?`${docs.page*PAGE+1}–${docs.page*PAGE+shown.length} of ${list.length}`:`${list.length} shown`;
-  body.innerHTML=shown.length?shown.map(d=>{const n=docNote(d);return `<tr><td>${escapeHtml(d.original_filename||"Untitled document")}${n?`<span class="doc-note-line${n.err?" error":""}">${escapeHtml(n.t)}</span>`:""}</td><td>${escapeHtml(d.service)}</td><td>${escapeHtml(dayLabel(d.doc_date))}</td><td>${escapeHtml(formatDate(d.created_at))}</td><td><span class="document-status ${STATUS_COLOR[d.doc_status]??"warning"}">${escapeHtml(d.doc_status)}</span></td><td>${d.doc_status==="Rejected"?`<button class="button button-outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button>`:`<button class="file-action" type="button" data-open-statement="${escapeHtml(d.id)}">Open</button>`}</td></tr>`;}).join(""):`<tr><td colspan="6" class="empty-cell">${state.statements.length?"No files match these filters.":"No files yet. Use Upload above to add your first file."}</td></tr>`;
+  body.innerHTML=shown.length?shown.map(d=>{const n=docNote(d);return `<tr><td>${escapeHtml(d.original_filename||"Untitled document")}${n?`<span class="doc-note-line${n.err?" error":""}">${escapeHtml(n.t)}</span>`:""}</td><td>${escapeHtml(d.service)}</td><td>${escapeHtml(dayLabel(d.doc_date))}</td><td>${escapeHtml(formatDate(d.created_at))}</td><td><span class="document-status ${STATUS_COLOR[d.doc_status]??"warning"}">${escapeHtml(d.doc_status)}</span></td><td>${d.doc_status==="Rejected"?`<button class="button button-outline" type="button" data-again="${escapeHtml(d.id)}">Upload again</button>`:`<button class="file-action" type="button" data-open-statement="${escapeHtml(d.id)}">Open</button>`}</td></tr>`;}).join(""):`<tr><td colspan="6" class="empty-cell">${filtered?'<div class="empty-state"><strong>No files match these filters</strong><p>Try another service, type or date.</p><button type="button" class="button button-outline" data-clear-filters>Clear filters</button></div>':emptyState({title:"No files yet",text:"Upload bank statements, invoices and receipts here."})}</td></tr>`;
   $("#doc-pager").hidden=pages<2;$("#doc-page").textContent=`Page ${docs.page+1} of ${pages}`;$("#doc-prev").disabled=docs.page===0;$("#doc-next").disabled=docs.page>=pages-1;
   $$("[data-open-statement]").forEach(b=>b.addEventListener("click",()=>openStatement(b.dataset.openStatement,b)));
   $$("[data-again]").forEach(b=>b.addEventListener("click",()=>openAgain(b.dataset.again)));
+  $$("[data-clear-filters]").forEach(b=>b.addEventListener("click",()=>$("#doc-clear").click()));
 }
 [["#doc-q","q"],["#doc-service","service"],["#doc-type","type"],["#doc-status","status"],["#doc-from","from"],["#doc-to","to"],["#doc-sort","sort"]].forEach(([sel,key])=>$(sel).addEventListener("input",e=>{docs[key]=e.target.value;docs.page=0;renderDocuments();}));
 $("#doc-clear").addEventListener("click",()=>{Object.assign(docs,{q:"",service:"",type:"",status:"",from:"",to:"",page:0});["#doc-q","#doc-service","#doc-type","#doc-status","#doc-from","#doc-to"].forEach(s=>$(s).value="");renderDocuments();});

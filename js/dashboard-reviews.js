@@ -1,6 +1,7 @@
 // "For your review": the client accepts or rejects documents TeraKira has sent.
 import { apiFetch } from "./api.js";
 import { esc, day, openFile } from "./ui.js";
+import { emptyState } from "./portal-render.js";
 
 const API = "/api/client?action=reviews";
 
@@ -26,7 +27,9 @@ export function initReviews({ clientId, readOnly, onChange }) {
       ${r.status === "Waiting" && !readOnly && rejecting !== r.id ? '<button class="button button-primary" type="button" data-act="accept">Accept</button><button class="button button-outline" type="button" data-act="reject">Reject</button>' : ""}</div>
       ${rejecting === r.id ? `<form class="review-reject"><label>What needs to change? (required)<textarea rows="3" required></textarea></label>
         <div class="review-actions"><button class="button button-primary" type="submit">Send rejection</button><button class="button button-outline" type="button" data-act="cancel">Cancel</button></div></form>` : ""}
-    </article>`).join("") : `<p class="muted">${tab === "open" ? "Nothing waiting for your review." : "Nothing reviewed yet."}</p>`;
+    </article>`).join("") : `<section class="card">${emptyState(tab === "open"
+      ? { title: "Nothing to review", text: "When TeraKira sends you something to accept, it appears here and we email you." }
+      : { title: "Nothing reviewed yet", text: "What you accept or reject is kept here." })}</section>`;
   }
 
   async function load() {

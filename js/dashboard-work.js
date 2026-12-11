@@ -7,7 +7,7 @@ import { emptyState, dataTable } from "./portal-render.js";
 const TONE = { Done: "state-accepted", Filed: "state-accepted", Paid: "state-accepted", Approved: "state-accepted", "Waiting for client": "state-waiting", "Waiting for client approval": "state-waiting", Due: "state-waiting" };
 const WORDS = { "Waiting for client": "Waiting for you", "Waiting for client approval": "Waiting for you" };
 const badge = s => `<span class="state state-dot ${TONE[s] || ""}">${esc(WORDS[s] || s)}</span>`;
-const fileLinks = r => r.files.map((name, n) => `<button class="file-link" type="button" data-work-file="${r.id}" data-n="${n}">${esc(name)}</button>`).join("");
+const fileLinks = r => r.files.length ? `<span class="file-links">${r.files.map((name, n) => `<button class="file-link" type="button" data-work-file="${r.id}" data-n="${n}">${esc(name)}</button>`).join("")}</span>` : "";
 const section = (title, body, note = "") => `<section class="card"><div class="card-heading"><div><h2>${esc(title)}</h2>${note ? `<p class="muted">${esc(note)}</p>` : ""}</div></div>${body}</section>`;
 const emptyCard = state => `<section class="card">${emptyState(state)}</section>`;
 const money = v => v ? `RM ${Number(v).toLocaleString("en-MY", { minimumFractionDigits: 2 })}` : "—";

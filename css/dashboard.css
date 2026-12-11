@@ -445,3 +445,16 @@ h2, h3 { font-weight: 700; }
 .staff-form select, .staff-form input, .staff-form textarea { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid #CFCABD; border-radius: 10px; background: var(--portal-card); color: var(--portal-ink); font-size: 16px; font-weight: 400; }
 .staff-sent h3 { margin: 16px 0 4px; font-size: 14px; }
 @media (max-width: 540px) { .staff-form { grid-template-columns: 1fr; } }
+
+/* Reviews, transactions, documents */
+.view-note { max-width: 760px; margin: 16px 0 0; color: var(--portal-muted); font-size: 13px; }
+.review-tabs .button { border-radius: 999px; }
+.query-batch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.query-batch h2 { margin: 0; font-size: 16px; font-weight: 800; }
+.uploading-for { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--portal-brand-soft); font-size: 13px; }
+.documents-card { margin-bottom: 16px; }
+.doc-field select, .doc-field input, .doc-sort select, .doc-cover input[type=date], .doc-cover input[type=month] { border-color: #CFCABD; background: var(--portal-card); }
+.reupload-card { border-color: #F0C4C4; background: #FFF8F8; }
+@media (max-width: 540px) { .document-table .empty-cell { text-align: left; } }
+.file-links { display: grid; justify-items: start; min-width: 0; }
+@media (max-width: 540px) { .file-links { justify-items: end; } }

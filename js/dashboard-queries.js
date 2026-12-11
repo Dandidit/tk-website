@@ -1,6 +1,7 @@
 // "Transactions to explain": the client says what each unmatched bank line was.
 import { apiFetch } from "./api.js";
 import { esc, day, openFile, uploadPrivate } from "./ui.js";
+import { emptyState } from "./portal-render.js";
 
 const API = "/api/client?action=queries";
 const IN = ["Sale / customer payment", "Deposit or advance from a customer", "Refund from a supplier", "Loan or financing received", "Owner put money in (capital)", "Grant or subsidy", "Interest or other bank income", "Insurance claim received", "Sale of an asset", "Transfer from my other account", "Other money in"];
@@ -31,7 +32,7 @@ export function initQueries({ userId, clientId, readOnly, onChange }) {
     const html = batches.map(b => {
       const lines = b.lines.filter(l => (isOpen(l) || editing.has(l.id)) === (tab === "open"));
       if (!lines.length) return "";
-      return `<h2 class="query-batch">${esc(new Date(`${b.month}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" }))} · ${esc(b.bankLabel)}${tab === "open" && b.dueOn ? ` <small class="muted">Answer by ${day(b.dueOn)}</small>` : ""}</h2>` +
+      return `<div class="query-batch"><h2>${esc(new Date(`${b.month}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" }))} · ${esc(b.bankLabel)}</h2>${b.sentAt ? `<span class="muted">Sent ${day(b.sentAt)}</span>` : ""}${tab === "open" && b.dueOn ? `<span class="state state-waiting">Answer by ${day(b.dueOn)}</span>` : ""}</div>` +
         lines.map(l => `<article class="card review-card">
           <div class="review-head"><div><strong>${esc(l.description)}</strong><small class="muted">${day(l.date)}</small></div><strong>${rm(l.amount)}</strong></div>
           ${l.adminNote ? `<p class="muted">Your bookkeeper: ${esc(l.adminNote)}</p>` : ""}
@@ -42,7 +43,9 @@ export function initQueries({ userId, clientId, readOnly, onChange }) {
             ${l.status === "Answered" && !readOnly ? `<button class="button button-outline" type="button" data-change="${l.id}">Change</button>` : ""}</div>` : ""}
         </article>`).join("");
     }).join("");
-    root.innerHTML = html || `<p class="muted">${tab === "open" ? "Nothing waiting for you." : "Nothing answered yet."}</p>`;
+    root.innerHTML = html || `<section class="card">${emptyState(tab === "open"
+      ? { title: "All bank transactions are matched", text: "Nothing to explain right now. Thank you!" }
+      : { title: "Nothing answered yet", text: "Your answers are kept here." })}</section>`;
   }
 
   async function load() {

@@ -133,15 +133,18 @@
     </section>
 
     <section class="view" id="view-reviews">
-      <div class="page-heading"><div><h1>For your review</h1><p class="subheading">Documents TeraKira has prepared for you. Accept them, or reject with a comment and we'll send a new version.</p></div></div>
+      <div class="page-heading"><div><h1>For your review</h1><p class="subheading">Documents TeraKira has prepared for you. Accept them, or reject with a comment and we'll fix it and send a new version.</p></div></div>
+      <div class="notice" data-query-notice hidden><span></span><button type="button" class="button button-outline" data-go="transactions">Answer now</button></div>
       <div class="review-tabs"><button class="button button-outline" type="button" data-review-tab="open" id="reviews-open-tab" aria-pressed="true">Waiting for you</button><button class="button button-outline" type="button" data-review-tab="done" id="reviews-done-tab" aria-pressed="false">Reviewed</button></div>
       <div id="reviews-list"><div class="sk sk-block"></div></div>
+      <p class="view-note">Everything you accept or reject stays under “Reviewed”. If you reject, your TeraKira team gets your comment straight away.</p>
     </section>
 
     <section class="view" id="view-transactions">
       <div class="page-heading"><div><h1>Transactions to explain</h1><p class="subheading">Your bookkeeper couldn't match these bank transactions. Tell us what each one is so your books are correct.</p></div></div>
       <div class="review-tabs"><button class="button button-outline" type="button" data-query-tab="open" id="queries-open-tab" aria-pressed="true">Waiting for you</button><button class="button button-outline" type="button" data-query-tab="done" id="queries-done-tab" aria-pressed="false">Answered</button></div>
       <div id="queries-list"><div class="sk sk-block"></div></div>
+      <p class="view-note">The choices match the direction of the money (in or out). Not sure? Choose “Other money in” or “Other money out” and write what you know — your bookkeeper will follow up. You can change an answer until your bookkeeper accepts it.</p>
     </section>
 
     <section class="view" id="view-docs">
@@ -153,6 +156,7 @@
       <section class="card documents-card">
         <div class="card-heading"><h2>Upload</h2></div>
         <form id="upload-form" class="doc-form">
+          <p class="uploading-for" id="uploading-for" hidden>Uploading for: <strong></strong></p>
           <label class="doc-field" id="upload-event-wrap" hidden>For request (optional)<select id="upload-event"></select></label>
           <div class="doc-grid">
             <label class="doc-field">Service<select id="upload-service"><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
