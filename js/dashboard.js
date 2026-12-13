@@ -293,19 +293,20 @@ function renderUploadForm(){
 ["#upload-service","#upload-type","#upload-bank"].forEach(s=>$(s).addEventListener("change",renderUploadForm));
 $("#upload-service").addEventListener("change",()=>{$("#upload-type").value="";renderUploadForm();});
 $("#upload-event").addEventListener("change",applyEventPreset);
-// A bookkeeping request already says the service, the document type and the month, so those fields are filled in and locked.
+// A bookkeeping request already says the service and the month, so those are filled in and locked. The document type stays open: the monthly pack can include invoices and receipts too.
 function showUploadingFor(){
   const ev=state.events.find(e=>e.id===$("#upload-event").value);
   $("#uploading-for").hidden=!ev;if(ev)$("#uploading-for strong").textContent=`${eventTitle(ev)} (due ${dayLabel(ev.event_date)})`;
   const fixed=ev?.type==="bookkeeping",month=fixed&&!!ev.period;
-  $("#upload-service").disabled=$("#upload-type").disabled=fixed;
+  $("#upload-service").disabled=fixed;
   $$("input[name=cover], #upload-date, #upload-month").forEach(el=>el.disabled=month);
   $("#uploading-locked").hidden=!fixed;
 }
 function applyEventPreset(){
   const ev=state.events.find(e=>e.id===$("#upload-event").value);
   if(ev?.type==="bookkeeping"){
-    $("#upload-service").value="Bookkeeping";renderUploadForm();$("#upload-type").value="Bank statement";renderUploadForm();
+    $("#upload-service").value="Bookkeeping";renderUploadForm();
+    if(!$("#upload-type").value||$("#upload-type").value==="Other")$("#upload-type").value="Bank statement";renderUploadForm();
     if(ev.period){document.querySelector('input[name=cover][value=month]').checked=true;$("#upload-month").value=String(ev.period).slice(0,7);}
   }
   showUploadingFor();
