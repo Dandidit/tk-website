@@ -288,7 +288,9 @@ function renderUploadForm(){
   const b=$("#upload-bank"),sel=b.value;
   b.innerHTML='<option value="">Choose an account</option>'+(state.banks||[]).map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.nickname)}${a.bank_name?` · ${escapeHtml(a.bank_name)}`:""} ···${escapeHtml(a.last4)}</option>`).join("");
   b.value=sel;
-  $("#browse-label").classList.toggle("disabled",bank&&!b.value);
+  const blocked=bank&&!b.value;
+  $("#browse-label").classList.toggle("disabled",blocked);$("#browse-label").setAttribute("aria-disabled",String(blocked));
+  $("#statement-file").disabled=blocked;$("#browse-hint").hidden=!blocked;
 }
 ["#upload-service","#upload-type","#upload-bank"].forEach(s=>$(s).addEventListener("change",renderUploadForm));
 $("#upload-service").addEventListener("change",()=>{$("#upload-type").value="";renderUploadForm();});
