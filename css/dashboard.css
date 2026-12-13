@@ -96,6 +96,8 @@ h2, h3 { font-weight: 700; }
 .topbar-logo img { display: block; width: 36px; height: 36px; object-fit: contain; }
 .sidebar-close { align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--portal-muted); }
 .sidebar-close:hover { background: var(--portal-bg); color: var(--portal-ink); }
+.dropdown-menu a[role="menuitem"] { color: inherit; text-decoration: none; }
+.dropdown-menu [role="menuitem"] svg,
 #mobile-logout svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .view { display: none; }
 .view.active { display: block; }
