@@ -155,7 +155,7 @@ function getOnboardingTasks(){
   return ID_ORDER.filter(id=>!SETTLED.includes(itemStatus(S,id))).map(id=>({title:ITEMS[id].label,detail:S.items[id]?.note||"Onboarding item requires attention",warning:false}));
 }
 function renderPending(){
-  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · due ${dayLabel(i.date)}`,action:i.type==="bookkeeping"||i.type==="adhoc"?{text:"Upload",view:"docs",eventId:i.ev.id}:{text:"View",day:i.date}}));
+  const todayKey=ymd(new Date()),in14=new Date();in14.setDate(in14.getDate()+14);const deadlineEnd=ymd(in14),upcoming=calendarItems().filter(i=>i.date>=todayKey&&!i.done&&!i.report&&(i.type!=="deadline"||i.date<=deadlineEnd)).sort((a,b)=>a.date.localeCompare(b.date)).filter((i,n,all)=>all.findIndex(x=>(x.ev.series_id||x.ev.id)===(i.ev.series_id||i.ev.id))===n).slice(0,3).map(i=>({title:i.label,detail:`${TYPE_LABEL[i.type]} · due ${dayLabel(i.date)}`,action:canUploadFor(i.ev)?{text:"Upload",view:"docs",eventId:i.ev.id}:{text:"View",day:i.date}}));
   const again=isAdmin?[]:state.statements.filter(d=>d.doc_status==="Rejected").map(d=>({title:`Upload ${String(d.doc_type||"file").toLowerCase()} again${d.reject_note?`: ${d.reject_note}`:""}`,detail:`${d.service} · rejected ${dayLabel(d.rejected_at)}`,action:{text:"Upload again",view:"docs"}}));
   const toReview=state.reviews.map(r=>({title:`Review ${r.fileName}`,detail:`${r.service}${r.dueOn?` · due ${dayLabel(r.dueOn)}`:""}`,action:{text:"Review",view:"reviews"}}));
   if(state.openQueries)toReview.push({title:`Answer ${state.openQueries} bank transaction${state.openQueries===1?"":"s"}`,detail:"Bookkeeping · your bookkeeper needs your help",action:{text:"Answer",view:"transactions"}});
@@ -313,9 +313,11 @@ function applyEventPreset(){
   }
   showUploadingFor();
 }
+// A request can be answered once its month has started. Next month's occurrence of a recurring request stays out of the list until then.
+const canUploadFor=e=>["bookkeeping","adhoc"].includes(e.type)&&String(e.event_date).slice(0,7)<=ymd(new Date()).slice(0,7);
 function renderUploadOptions(){
   const sel=$("#upload-event");if(!sel||isAdmin)return;
-  const open=state.events.filter(e=>["bookkeeping","adhoc"].includes(e.type)&&!e.submitted_at&&e.status!=="cancelled").sort((a,b)=>String(a.event_date).localeCompare(String(b.event_date))).filter((e,n,all)=>all.findIndex(x=>(x.series_id||x.id)===(e.series_id||e.id))===n);
+  const open=state.events.filter(e=>canUploadFor(e)&&!e.submitted_at&&e.status!=="cancelled").sort((a,b)=>String(a.event_date).localeCompare(String(b.event_date))).filter((e,n,all)=>all.findIndex(x=>(x.series_id||x.id)===(e.series_id||e.id))===n);
   const cur=sel.value;
   sel.innerHTML='<option value="">Not for a specific request</option>'+open.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(eventTitle(e))} (due ${escapeHtml(dayLabel(e.event_date))})</option>`).join("");
   sel.value=open.some(e=>e.id===cur)?cur:"";showUploadingFor();
