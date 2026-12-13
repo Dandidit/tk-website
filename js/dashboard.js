@@ -295,12 +295,13 @@ function renderUploadForm(){
 ["#upload-service","#upload-type","#upload-bank"].forEach(s=>$(s).addEventListener("change",renderUploadForm));
 $("#upload-service").addEventListener("change",()=>{$("#upload-type").value="";renderUploadForm();});
 $("#upload-event").addEventListener("change",applyEventPreset);
-// A bookkeeping request already says the service and the month, so the service is filled in and locked and the month is taken from it. The document type stays open: the monthly pack can include invoices and receipts too.
+// A bookkeeping request already says the service and the month, so those are filled in and locked. The document type stays open: the monthly pack can include invoices and receipts too.
 function showUploadingFor(){
   const ev=state.events.find(e=>e.id===$("#upload-event").value);
   $("#uploading-for").hidden=!ev;if(ev)$("#uploading-for strong").textContent=`${eventTitle(ev)} (due ${dayLabel(ev.event_date)})`;
-  const fixed=ev?.type==="bookkeeping";
+  const fixed=ev?.type==="bookkeeping",month=fixed&&!!ev.period;
   $("#upload-service").disabled=fixed;
+  $$("input[name=cover], #upload-date, #upload-month").forEach(el=>el.disabled=month);
   $("#uploading-locked").hidden=!fixed;
 }
 function applyEventPreset(){
@@ -308,6 +309,7 @@ function applyEventPreset(){
   if(ev?.type==="bookkeeping"){
     $("#upload-service").value="Bookkeeping";renderUploadForm();
     if(!$("#upload-type").value||$("#upload-type").value==="Other")$("#upload-type").value="Bank statement";renderUploadForm();
+    if(ev.period){document.querySelector('input[name=cover][value=month]').checked=true;$("#upload-month").value=String(ev.period).slice(0,7);}
   }
   showUploadingFor();
 }
@@ -364,11 +366,11 @@ async function uploadFile(file,extra){
 }
 $("#statement-file").addEventListener("change",async()=>{
   const files=[...$("#statement-file").files],msg=$("#upload-message");if(!files.length)return;
-  const typ=$("#upload-type").value,bank=$("#upload-bank").value;
-  // A request says which month it covers (stored as that month's last day). Anything else is dated today.
-  const ev=state.events.find(e=>e.id===$("#upload-event").value),docDate=ev?.period?lastDayOfMonth(String(ev.period).slice(0,7)):ymd(new Date());
+  const typ=$("#upload-type").value,mode=document.querySelector("input[name=cover]:checked").value,bank=$("#upload-bank").value;
+  const docDate=mode==="month"?($("#upload-month").value&&lastDayOfMonth($("#upload-month").value)):$("#upload-date").value;
   const fail=m=>{setMessage(msg,m,true);$("#statement-file").value="";};
   if(typ==="Bank statement"&&!bank)return fail("Choose the bank account first.");
+  if(!docDate)return fail(mode==="month"?"Choose the month.":"Choose the document date.");
   const extra={service:$("#upload-service").value,docType:typ,docDate,bankAccountId:typ==="Bank statement"?bank:null,eventId:$("#upload-event").value||null};
   let done=0;
   try{

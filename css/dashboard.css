@@ -265,9 +265,13 @@ h2, h3 { font-weight: 700; }
 .doc-field { display: grid; align-content: start; gap: 4px; color: var(--portal-muted); font-size: 13px; font-weight: 700; }
 .doc-field small { font-weight: 400; }
 .doc-range { display: flex; align-items: center; gap: 6px; }
+.doc-cover .input[type=date], .doc-cover .input[type=month] { width: auto; }
 .doc-sort select.select { width: auto; }
 .doc-range input { flex: 1 1 0; min-width: 0; }
 .doc-filters .doc-field:last-child { grid-column: span 2; }
+.doc-cover { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0; padding: 0; border: 0; }
+.doc-cover legend { padding: 0; margin-bottom: 8px; color: var(--portal-muted); font-size: 13px; font-weight: 700; }
+.doc-cover label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .doc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
 .doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 8px; }
 .doc-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--portal-muted); font-size: 13px; }
