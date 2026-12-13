@@ -14,6 +14,9 @@
 @import "../../node_modules/basecoat-css/dist/components/textarea.css";
 @import "../../node_modules/basecoat-css/dist/components/table.css";
 @import "../../node_modules/basecoat-css/dist/components/dialog.css";
+@import "../../node_modules/basecoat-css/dist/components/sidebar.css";
+@import "../../node_modules/basecoat-css/dist/components/popover.css";
+@import "../../node_modules/basecoat-css/dist/components/dropdown-menu.css";
 @import "./.vega-subset.css";
 
 /* TeraKira theme: shadcn's variables, filled from css/variables.css. */
@@ -37,6 +40,14 @@
   --input: var(--portal-input);
   --ring: var(--portal-brand);
   --radius: 0.625rem;
+  --sidebar: var(--portal-card);
+  --sidebar-foreground: var(--portal-ink);
+  --sidebar-accent: var(--portal-bg);
+  --sidebar-accent-foreground: var(--portal-ink);
+  --sidebar-border: var(--portal-line);
+  --sidebar-ring: var(--portal-brand);
+  --sidebar-width: 232px;
+  --sidebar-mobile-width: min(300px, 85vw);
 }
 @theme inline {
   --font-sans: var(--font-main);
@@ -54,5 +65,8 @@
   .card > :where(section, div) { padding-inline: 0; }
   .table th { height: auto; padding: 8px 12px; color: var(--portal-muted); font-size: 12px; text-align: left; }
   .table td { padding: 12px; white-space: normal; }
+  .dropdown-menu [role="menuitem"] { min-height: 40px; padding: 8px 12px; gap: 8px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .dropdown-menu [role="menuitem"]:is(:hover, .active) { background-color: var(--accent); }
+  .dropdown-menu [data-group-label] { padding: 8px 12px; }
   .dialog > * { width: min(480px, calc(100vw - 32px)); max-width: none; overflow-y: auto; }
 }

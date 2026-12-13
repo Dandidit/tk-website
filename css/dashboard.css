@@ -23,14 +23,14 @@ h2, h3 { font-weight: 700; }
 .muted { color: var(--portal-muted); font-size: 13px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Sidebar */
-.sidebar {
-  position: sticky; top: 0; z-index: 5;
-  display: flex; flex-direction: column; gap: 12px;
-  flex: 0 0 232px; width: 232px; height: 100vh;
-  padding: 24px 12px 16px; overflow-y: auto;
-  background: var(--portal-card); border-right: 1px solid var(--portal-line);
-}
+/* Sidebar: Basecoat's .sidebar (css/ui.css) fixes the nav to the left on desktop and slides it over the page on phones. */
+.sidebar > nav { gap: 12px; padding: 24px 12px 16px; }
+.sidebar > nav > header { flex-direction: row; align-items: center; justify-content: space-between; padding: 0; }
+.sidebar > nav > section { gap: 0; }
+.sidebar > nav > section > [role="group"] { padding: 0; }
+.sidebar > nav > section > [role="group"] > ul { gap: 2px; }
+.sidebar > nav > footer { padding: 0; }
+.sidebar-close { display: none; }
 .logo {
   display: flex; align-items: center; gap: 8px;
   padding: 0 12px 8px;
@@ -38,7 +38,6 @@ h2, h3 { font-weight: 700; }
   font-size: 20px; font-weight: 700; line-height: 1; text-decoration: none;
 }
 .logo img { display: block; width: 36px; height: 36px; object-fit: contain; }
-#portal-nav { display: flex; flex: 1; flex-direction: column; gap: 2px; }
 .nav-item {
   display: flex; align-items: center; gap: 12px; flex: none;
   width: 100%; min-height: 40px; padding: 8px 12px;
@@ -56,8 +55,7 @@ h2, h3 { font-weight: 700; }
 .square-payroll { background: var(--service-payroll); }
 .square-esg { background: var(--service-esg); }
 .square-cosec { background: var(--portal-muted); }
-.admin-nav-link { display: none; }
-.nav-group { padding: 16px 12px 4px; color: var(--portal-muted); font-size: 12px; font-weight: 600; }
+.sidebar > nav h3 { height: auto; padding: 16px 12px 4px; color: var(--portal-muted); font-size: 12px; font-weight: 600; }
 
 .sidebar-user {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -80,10 +78,25 @@ h2, h3 { font-weight: 700; }
 }
 .logout-icon:hover { background: var(--portal-bg); color: var(--portal-ink); }
 .logout-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#mobile-logout { display: none; }
 
 /* Main layout */
-.portal-main { width: min(1200px, calc(100% - 232px)); min-width: 0; margin: 0 auto; padding: 32px; }
+.portal-main { width: min(1200px, calc(100% - var(--sidebar-width))); min-width: 0; margin-left: calc(var(--sidebar-width) + max(0px, (100% - var(--sidebar-width) - 1200px) / 2)); padding: 32px; }
+
+/* Phone top bar: burger, logo, account menu. */
+.mobile-topbar { display: none; }
+.topbar-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0;
+  border: 1px solid var(--portal-line); border-radius: 10px;
+  background: var(--portal-card); color: var(--portal-ink);
+}
+.topbar-button:hover { background: var(--portal-bg); }
+.topbar-button svg, .sidebar-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.topbar-user .topbar-button { border: 0; border-radius: 50%; background: transparent; }
+.topbar-logo img { display: block; width: 36px; height: 36px; object-fit: contain; }
+.sidebar-close { align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--portal-muted); }
+.sidebar-close:hover { background: var(--portal-bg); color: var(--portal-ink); }
+#mobile-logout svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .view { display: none; }
 .view.active { display: block; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 24px; }
@@ -286,20 +299,7 @@ h2, h3 { font-weight: 700; }
   .grid-two { grid-template-columns: minmax(0, 1.35fr) minmax(256px, 1fr); }
 }
 @media (max-width: 760px) {
-  body.client-portal { display: block; }
-  .sidebar { flex-direction: row; align-items: center; gap: 12px; width: 100%; height: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--portal-line); }
-  .logo { padding: 0 4px; font-size: 18px; }
-  .logo img { width: 32px; height: 32px; }
-  #portal-nav { display: flex; flex: 1; gap: 4px; overflow-x: auto; }
-  #portal-nav { flex-direction: row; }
-  .nav-item { flex: 0 0 auto; width: auto; padding: 8px 12px; white-space: nowrap; }
-  .admin-nav-link { display: inline-flex; }
-  .nav-group { display: none; }
-  .nav-sub { min-height: 40px; padding-left: 12px; }
-  .nav-square { display: none; }
-  .sidebar-user { display: none; }
-  #mobile-logout { display: inline-flex; flex: 0 0 auto; }
-  .portal-main { width: 100%; padding: 24px 16px; }
+  .portal-main { width: 100%; margin-left: 0; padding: 24px 16px; }
   .hero { flex-direction: column; align-items: stretch; padding: 24px; }
   .grid-two, .home-top, .home-mid { grid-template-columns: 1fr; }
   .calendar .day { min-height: 56px; }
@@ -307,7 +307,6 @@ h2, h3 { font-weight: 700; }
   .calendar .day.has-items::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--portal-brand); }
 }
 @media (max-width: 540px) {
-  .logo span, .nav-item svg { display: none; }
   .page-heading { flex-direction: column; align-items: flex-start; gap: 4px; }
   .tracker { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 16px; }
   .card { padding: 20px 16px; }
@@ -416,4 +415,12 @@ h2, h3 { font-weight: 700; }
   .doc-filters .doc-field:last-child { grid-column: 1 / -1; }
   .doc-range { min-width: 0; flex-wrap: wrap; }
   .doc-range input { flex-basis: 130px; }
+}
+
+@media (width < 768px) {
+  body.client-portal { display: block; }
+  .mobile-topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 12px; background: var(--portal-card); border-bottom: 1px solid var(--portal-line); }
+  .topbar-user { margin-left: auto; }
+  .sidebar-close { display: inline-flex; }
+  .portal-main { width: 100%; margin-left: 0; }
 }

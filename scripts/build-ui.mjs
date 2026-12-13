@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 // Basecoat ships one style file for all 50+ components. Keep only the rules for ours.
-const OURS = /^(select)?\.(btn|badge|card|input|select|textarea|table|table-container|dialog)(?![\w-])/;
+const OURS = /^(select)?\.(btn|badge|card|input|select|textarea|table|table-container|dialog|sidebar|dropdown-menu)(?![\w-])/;
 
 function blocks(css) {
   const out = [];

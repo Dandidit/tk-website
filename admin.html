@@ -18,32 +18,72 @@
 </head>
 <body class="client-portal">
 
-  <aside class="sidebar">
-    <a class="logo" href="/admin.html" aria-label="TeraKira admin"><img src="/assets/logo.png" alt=""><span>TeraKira</span><small class="admin-tag">ADMIN</small></a>
-    <nav id="portal-nav" aria-label="Admin navigation">
-      <button class="nav-item" type="button" data-view="overview"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></button>
-      <span class="nav-group">Clients</span>
-      <button class="nav-item" type="button" data-view="clients"><svg viewBox="0 0 24 24"><path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M22 20v-1a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Clients</span></button>
-      <button class="nav-item" type="button" data-view="onboarding"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Onboarding</span><span class="nav-badge" id="badge-onboarding" hidden></span></button>
-      <span class="nav-group">Inbox</span>
-      <button class="nav-item" type="button" data-view="documents"><svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg><span>Documents</span><span class="nav-badge" id="badge-documents" hidden></span></button>
-      <button class="nav-item" type="button" data-view="reviews"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span>Client reviews</span><span class="nav-badge" id="badge-reviews" hidden></span></button>
-      <button class="nav-item" type="button" data-view="transactions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg><span>Unrecognised transactions</span><span class="nav-badge" id="badge-transactions" hidden></span></button>
-      <span class="nav-group">Work</span>
-      <button class="nav-item" type="button" data-view="work"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg><span>Client work</span></button>
-      <button class="nav-item" type="button" data-view="deadlines"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Deadlines</span></button>
-      <button class="nav-item" type="button" data-view="staff"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.5 2.4 3.5 5.2"/></svg><span>Staff changes</span></button>
-      <span class="nav-group">Settings</span>
-      <button class="nav-item" type="button" data-view="xero"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Xero</span></button>
-      <a class="nav-item admin-nav-link" href="/dashboard.html">Dashboard</a>
-    </nav>
-    <button id="mobile-logout" class="logout-icon" type="button" aria-label="Log out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+  <header class="mobile-topbar">
+    <button id="sidebar-toggle" class="topbar-button" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <a class="topbar-logo" href="/admin.html" aria-label="TeraKira"><img src="/assets/logo.png" alt=""></a>
+    <div class="dropdown-menu topbar-user">
+      <button type="button" id="user-menu-trigger" class="topbar-button" aria-haspopup="menu" aria-controls="user-menu-menu" aria-expanded="false" aria-label="Account menu"><span class="avatar" id="topbar-avatar">A</span></button>
+      <div id="user-menu-popover" data-popover data-align="end" aria-hidden="true">
+        <div role="menu" id="user-menu-menu" aria-labelledby="user-menu-trigger">
+          <div role="heading" data-group-label id="topbar-name">Admin</div>
+          <hr role="separator">
+          <button type="button" role="menuitem" id="mobile-logout"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar" data-side="left" data-breakpoint="768">
+    <nav aria-label="Admin navigation">
+      <header>
+        <a class="logo" href="/admin.html" aria-label="TeraKira admin"><img src="/assets/logo.png" alt=""><span>TeraKira</span><small class="admin-tag">ADMIN</small></a>
+        <button class="sidebar-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <section id="portal-nav">
+        <div role="group">
+          <ul>
+            <li><button class="nav-item" type="button" data-view="overview"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></button></li>
+          </ul>
+        </div>
+        <div role="group" aria-labelledby="g-clients">
+          <h3 id="g-clients">Clients</h3>
+          <ul>
+            <li><button class="nav-item" type="button" data-view="clients"><svg viewBox="0 0 24 24"><path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M22 20v-1a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Clients</span></button></li>
+            <li><button class="nav-item" type="button" data-view="onboarding"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Onboarding</span><span class="nav-badge" id="badge-onboarding" hidden></span></button></li>
+          </ul>
+        </div>
+        <div role="group" aria-labelledby="g-inbox">
+          <h3 id="g-inbox">Inbox</h3>
+          <ul>
+            <li><button class="nav-item" type="button" data-view="documents"><svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg><span>Documents</span><span class="nav-badge" id="badge-documents" hidden></span></button></li>
+            <li><button class="nav-item" type="button" data-view="reviews"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span>Client reviews</span><span class="nav-badge" id="badge-reviews" hidden></span></button></li>
+            <li><button class="nav-item" type="button" data-view="transactions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg><span>Unrecognised transactions</span><span class="nav-badge" id="badge-transactions" hidden></span></button></li>
+          </ul>
+        </div>
+        <div role="group" aria-labelledby="g-work">
+          <h3 id="g-work">Work</h3>
+          <ul>
+            <li><button class="nav-item" type="button" data-view="work"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg><span>Client work</span></button></li>
+            <li><button class="nav-item" type="button" data-view="deadlines"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Deadlines</span></button></li>
+            <li><button class="nav-item" type="button" data-view="staff"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.5 2.4 3.5 5.2"/></svg><span>Staff changes</span></button></li>
+          </ul>
+        </div>
+        <div role="group" aria-labelledby="g-settings">
+          <h3 id="g-settings">Settings</h3>
+          <ul>
+            <li><button class="nav-item" type="button" data-view="xero"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Xero</span></button></li>
+          </ul>
+        </div>
+      </section>
+      <footer>
     <div class="sidebar-user">
       <div class="avatar" id="user-avatar">A</div>
       <div class="user-meta"><strong id="sidebar-name">Admin</strong><small>TeraKira team</small></div>
       <button id="logout-button" class="logout-icon" type="button" aria-label="Log out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
       <a class="text-link" href="/dashboard.html">Client dashboard</a>
     </div>
+      </footer>
+    </nav>
   </aside>
 
   <main class="portal-main">
@@ -327,6 +367,10 @@
       document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === name));
     })();
   </script>
+  <script src="/js/vendor/basecoat.min.js"></script>
+  <script src="/js/vendor/sidebar.min.js"></script>
+  <script src="/js/vendor/dropdown-menu.min.js"></script>
+  <script src="/js/mobile-nav.js"></script>
   <script type="module" src="js/admin.js"></script>
 </body>
 </html>

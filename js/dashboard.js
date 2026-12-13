@@ -30,15 +30,14 @@ const cacheSet = (name,value) => { try { localStorage.setItem(cacheKey(name),JSO
 const setMessage = (el,msg,error=false) => { if(el){el.textContent=msg;el.classList.toggle("error",error);} };
 
 $("#welcome-title").textContent = `Welcome back, ${(user.name||user.email||"there").split(" ")[0]}`;
-$("#sidebar-name").textContent = user.name||user.email||"Client";
-$("#user-avatar").textContent = initials(user.name||user.email);
+$("#sidebar-name").textContent = $("#topbar-name").textContent = user.name||user.email||"Client";
+$("#user-avatar").textContent = $("#topbar-avatar").textContent = initials(user.name||user.email);
 $("#today-label").textContent = new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("#logout-button").addEventListener("click",logout);
 if(isAdmin){
   document.body.classList.add("is-admin");
   $("#upload-form").closest(".card").hidden=true;
   const link=document.createElement("a");link.href="/admin.html";link.className="text-link";link.textContent="Admin Page";$(".sidebar-user")?.append(link);
-  const navLink=document.createElement("a");navLink.href="/admin.html";navLink.className="nav-item admin-nav-link";navLink.textContent="Admin Page";$("#portal-nav")?.append(navLink);
 }
 $("#mobile-logout")?.addEventListener("click",logout);
 
