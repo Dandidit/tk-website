@@ -79,7 +79,7 @@ $("#hero-upload").addEventListener("click",()=>switchView("docs"));
 function renderCore(){
   const company=state.onboarding?.onboarding?.co?.name;if(company)$("#sidebar-company").textContent=company;
   const tin=state.onboarding?.onboarding?.co?.tin;if(tin)$("#tax-subheading").textContent=`TIN: ${tin}`;
-  renderCalendar();renderPending();renderChecklist();renderTracker();renderLatestActivity();renderDocuments();renderUploadOptions();
+  renderCalendar();renderPending();renderTracker();renderLatestActivity();renderDocuments();renderUploadOptions();
 }
 async function loadCoreData(){
   const results = await Promise.allSettled([
@@ -178,12 +178,6 @@ function renderNewClient(){
   $("#calendar-empty").hidden=!fresh;$("#calendar-body").hidden=fresh;$("#calendar-controls").hidden=fresh;
   const S=getOnboardingState();
   if(S){const {done,total}=itemStats(S);$("#gs-onboarding").textContent=`${total-done} item${total-done===1?"":"s"} still open`;}
-}
-function renderChecklist(){
-  const S=getOnboardingState(),{done,total}=S?itemStats(S):{done:0,total:ID_ORDER.length};
-  $("#checklist-count").textContent=S?`${done}/${total}`:"0";
-  $("#onboarding-ring").style.setProperty("--pct",S&&total?Math.round(done/total*100):0);
-  $("#checklist-summary").innerHTML=S?`<span class="muted">${done} of ${total} items settled · ${state.onboarding?.completed?"completed":"in progress"}</span>`:'<span class="muted">Not started yet</span>';
 }
 function renderTracker(){
   const y=new Date().getFullYear(),todayKey=ymd(new Date()),thisMonth=new Date().getMonth();

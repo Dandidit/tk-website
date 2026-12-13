@@ -110,11 +110,6 @@ h2, h3 { font-weight: 700; }
 .hero-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--portal-card); color: var(--portal-brand); font-size: 13px; font-weight: 600; }
 .hero h2 { margin: 12px 0 4px; font-size: 20px; line-height: 1.3; }
 .hero p { margin: 0 0 16px; color: var(--portal-muted); }
-.hero-progress { display: flex; align-items: center; gap: 16px; flex: 0 0 auto; padding: 20px 24px; border-radius: 12px; background: var(--portal-card); }
-.hero-progress strong { display: block; }
-.hero-progress .checklist-summary { margin: 0 0 4px; }
-.ring { --pct: 0; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: conic-gradient(var(--portal-brand) calc(var(--pct) * 1%), var(--portal-brand-soft) 0); }
-.ring span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--portal-card); font-size: 14px; font-weight: 700; }
 
 /* Bookkeeping status */
 .tracker-card { margin-bottom: 16px; }
