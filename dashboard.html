@@ -176,23 +176,19 @@
       <section class="card documents-card">
         <div class="card-heading"><h2>Upload</h2></div>
         <form id="upload-form" class="doc-form">
-          <p class="uploading-for" id="uploading-for" hidden>Uploading for: <strong></strong><span class="muted" id="uploading-locked" hidden> · The service and month are set by this request.</span></p>
+          <p class="uploading-for" id="uploading-for" hidden>Uploading for: <strong></strong><span class="muted" id="uploading-locked" hidden> · The service and month come from this request.</span></p>
           <label class="doc-field" id="upload-event-wrap" hidden>For request (optional)<select class="select" id="upload-event"></select></label>
           <div class="doc-grid">
             <label class="doc-field">Service<select class="select" id="upload-service"><option>Bookkeeping</option><option>Tax</option><option>Payroll</option></select></label>
             <label class="doc-field">Document type<select class="select" id="upload-type"></select></label>
             <label class="doc-field" id="upload-bank-wrap">Bank account (required)<select class="select" id="upload-bank"></select><small>Missing one? Add it in <a href="#profile" data-go="profile">Profile &amp; company</a>.</small></label>
           </div>
-          <fieldset class="doc-cover"><legend>This file is for</legend>
-            <label><input type="radio" name="cover" value="date" checked> One date <input class="input" id="upload-date" type="date" aria-label="Document date"></label>
-            <label><input type="radio" name="cover" value="month"> A whole month <input class="input" id="upload-month" type="month" aria-label="Month"></label>
-          </fieldset>
           <div class="doc-actions">
             <label class="btn" for="statement-file" id="browse-label">Choose files</label>
             <input id="statement-file" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv,.docx,.zip" hidden>
             <span id="upload-message" class="upload-message" role="status" aria-live="polite"></span>
           </div>
-          <p class="document-note">One date for a single document, like an invoice. A whole month for statements and bundles, like a ZIP of receipts. PDF, images, Excel, CSV, Word or ZIP, up to 25 MB each. For a bank statement, choose the account first.</p>
+          <p class="document-note">PDF, images, Excel, CSV, Word or ZIP, up to 25 MB each. For a bank statement, choose the account first.</p>
         </form>
       </section>
       <section class="card documents-card">
