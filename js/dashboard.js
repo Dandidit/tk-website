@@ -74,7 +74,11 @@ function switchView(view){
 $$(".nav-item[data-view]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.view)));
 document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go){e.preventDefault();switchView(go.dataset.go);}});
 window.addEventListener("hashchange",()=>switchView(location.hash.slice(1)));
-$("#hero-upload").addEventListener("click",()=>switchView("docs"));
+let heroUploadEvent=null; // the first waiting request that needs a file, set by renderPending
+$("#hero-upload").addEventListener("click",()=>{
+  switchView("docs");
+  if(heroUploadEvent){$("#upload-event").value=heroUploadEvent;applyEventPreset();}
+});
 
 function renderCore(){
   const company=state.onboarding?.onboarding?.co?.name;if(company)$("#sidebar-company").textContent=company;
@@ -157,6 +161,7 @@ function renderPending(){
   if(state.openQueries)toReview.push({title:`Answer ${state.openQueries} bank transaction${state.openQueries===1?"":"s"}`,detail:"Bookkeeping · your bookkeeper needs your help",action:{text:"Answer",view:"transactions"}});
   const pending=getOnboardingTasks().slice(0,3).map(t=>({...t,action:{text:"Open",href:"/onboarding.html"}}));
   const all=[...again,...toReview,...pending,...upcoming],entries=all.slice(0,5);
+  heroUploadEvent=entries.find(x=>x.action?.eventId)?.action.eventId||null;
   $("#pending-count").textContent=entries.length?`(${all.length})`:"";
   $("#hero-title").textContent=entries.length?`${entries.length} ${entries.length===1?"thing needs":"things need"} your attention`:"You’re all caught up";
   $("#hero-next").textContent=entries.length?`Next: ${entries[0].title} · ${entries[0].detail}`:"Nothing is waiting on you. We’ll add requests here when we need something.";
@@ -288,17 +293,22 @@ function renderUploadForm(){
 ["#upload-service","#upload-type","#upload-bank"].forEach(s=>$(s).addEventListener("change",renderUploadForm));
 $("#upload-service").addEventListener("change",()=>{$("#upload-type").value="";renderUploadForm();});
 $("#upload-event").addEventListener("change",applyEventPreset);
+// A bookkeeping request already says the service, the document type and the month, so those fields are filled in and locked.
 function showUploadingFor(){
   const ev=state.events.find(e=>e.id===$("#upload-event").value);
   $("#uploading-for").hidden=!ev;if(ev)$("#uploading-for strong").textContent=`${eventTitle(ev)} (due ${dayLabel(ev.event_date)})`;
+  const fixed=ev?.type==="bookkeeping",month=fixed&&!!ev.period;
+  $("#upload-service").disabled=$("#upload-type").disabled=fixed;
+  $$("input[name=cover], #upload-date, #upload-month").forEach(el=>el.disabled=month);
+  $("#uploading-locked").hidden=!fixed;
 }
 function applyEventPreset(){
   const ev=state.events.find(e=>e.id===$("#upload-event").value);
-  showUploadingFor();
   if(ev?.type==="bookkeeping"){
     $("#upload-service").value="Bookkeeping";renderUploadForm();$("#upload-type").value="Bank statement";renderUploadForm();
     if(ev.period){document.querySelector('input[name=cover][value=month]').checked=true;$("#upload-month").value=String(ev.period).slice(0,7);}
   }
+  showUploadingFor();
 }
 function renderUploadOptions(){
   const sel=$("#upload-event");if(!sel||isAdmin)return;
